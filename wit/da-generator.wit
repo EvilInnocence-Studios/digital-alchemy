@@ -1,0 +1,42 @@
+// Formal WebAssembly Interface Types (WIT) contract for DA Generator Plugins (v0.1.0).
+// Describes the cross-language boundary mirrored by da-plugin-sdk and da-core's wasmtime host.
+
+package da:generator@0.1.0;
+
+interface host-stdlib {
+    is-cancelled: func() -> bool;
+    report-progress: func(fraction: f32, stage: string);
+    derive-seed: func(parent-seed: u64, salt: string) -> u64;
+    noise-fbm-2d: func(
+        x: f64,
+        y: f64,
+        seed: u64,
+        octaves: u32,
+        lacunarity: f64,
+        gain: f64
+    ) -> f64;
+}
+
+interface plugin {
+    record wire-port-payload {
+        name: string,
+        type-tag: string,
+        json-payload: string,
+    }
+
+    record exec-request {
+        node-id: string,
+        node-seed: u64,
+        lod: u8,
+        params-json: string,
+        inputs: list<wire-port-payload>,
+    }
+
+    describe-manifest-json: func() -> string;
+    generate: func(req: exec-request) -> result<list<wire-port-payload>, string>;
+}
+
+world generator-world {
+    import host-stdlib;
+    export plugin;
+}

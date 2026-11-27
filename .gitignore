@@ -1,0 +1,12 @@
+/target
+/dist
+bridges/blender/da_blender/bin
+bridges/blender/da_blender/plugins
+bridges/unity/Plugins
+**/*.rs.bk
+*.glb
+*.obj
+*.mtl
+*.duf
+.DS_Store
+Thumbs.db

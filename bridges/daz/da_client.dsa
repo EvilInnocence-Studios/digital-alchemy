@@ -1,0 +1,144 @@
+// Daz Studio DA Client (Dual Transport: Local HTTP Daemon + DzProcess CLI Fallback)
+// Included by DA_Studio.dsa
+
+var DaClient = (function () {
+    function readJsonFile(path) {
+        var f = new DzFile(path);
+        if (!f.exists() || !f.open(DzFile.ReadOnly)) {
+            return null;
+        }
+        var text = f.read();
+        f.close();
+        try {
+            return JSON.parse(text);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeTextFile(path, text) {
+        var f = new DzFile(path);
+        if (!f.open(DzFile.WriteOnly | DzFile.Truncate)) {
+            throw new Error("Failed to open file for writing: " + path);
+        }
+        f.write(text);
+        f.close();
+    }
+
+    function getDiscoveryPath() {
+        var home = App.getTempPath();
+        var userProfile = System.getenv("USERPROFILE");
+        var unixHome = System.getenv("HOME");
+        if (userProfile && userProfile.length > 0) {
+            return userProfile + "/.da/daemon.json";
+        }
+        if (unixHome && unixHome.length > 0) {
+            return unixHome + "/.da/daemon.json";
+        }
+        return home + "/da_daemon.json";
+    }
+
+    function httpRequestJson(discovery, method, path, bodyObj) {
+        if (typeof DzHttpHelper === "undefined") {
+            return null;
+        }
+        var http = new DzHttpHelper();
+        http.setHost("http://" + discovery.host + ":" + discovery.port);
+        http.setPath(path);
+        http.setRequestMethod(method);
+        http.setContentType("application/json");
+        http.setHeader("Authorization", "Bearer " + discovery.token);
+        if (bodyObj !== null && bodyObj !== undefined) {
+            http.setBody(JSON.stringify(bodyObj));
+        }
+        var raw = http.doSynchronousRequest();
+        if (!raw || raw.length === 0) {
+            return null;
+        }
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function runJobViaDaemon(jobReq) {
+        var discovery = readJsonFile(getDiscoveryPath());
+        if (!discovery || !discovery.port || !discovery.token) {
+            return null;
+        }
+        var health = httpRequestJson(discovery, "GET", "/v1/health", null);
+        if (!health || health.status !== "ok") {
+            return null;
+        }
+        var submitted = httpRequestJson(discovery, "POST", "/v1/jobs", jobReq);
+        if (!submitted || !submitted.job_id) {
+            return null;
+        }
+        for (var i = 0; i < 600; i++) {
+            var rec = httpRequestJson(discovery, "GET", "/v1/jobs/" + submitted.job_id, null);
+            if (!rec) {
+                return null;
+            }
+            if (rec.status === "completed" || rec.status === "failed" || rec.status === "cancelled") {
+                return rec;
+            }
+            processEvents();
+            sleep(50);
+        }
+        throw new Error("Timed out waiting for da-daemon job " + submitted.job_id);
+    }
+
+    function runJobViaCli(daExePath, pluginDir, jobReq) {
+        var tempDir = App.getTempPath() + "/da_daz_jobs";
+        var dir = new DzDir(tempDir);
+        if (!dir.exists()) {
+            dir.mkpath(tempDir);
+        }
+        var stamp = String(new Date().getTime());
+        var jobFile = tempDir + "/job_" + stamp + ".json";
+        var outFile = tempDir + "/result_" + stamp + ".json";
+        writeTextFile(jobFile, JSON.stringify(jobReq, null, 2));
+
+        var args = [];
+        if (pluginDir && pluginDir.length > 0) {
+            args.push("--plugin-dir");
+            args.push(pluginDir);
+        }
+        args.push("run-job");
+        args.push("--job-file");
+        args.push(jobFile);
+        args.push("--out-file");
+        args.push(outFile);
+        args.push("--staging-dir");
+        args.push(tempDir);
+
+        var proc = new DzProcess(args);
+        proc.program = daExePath;
+        if (!proc.start()) {
+            throw new Error("Failed to launch DA CLI executable: " + daExePath);
+        }
+        while (proc.running) {
+            processEvents();
+            sleep(30);
+        }
+        var rec = readJsonFile(outFile);
+        if (!rec) {
+            throw new Error("DA CLI exited with code " + proc.exitCode + " without producing " + outFile);
+        }
+        return rec;
+    }
+
+    return {
+        readJsonFile: readJsonFile,
+        writeTextFile: writeTextFile,
+        executeJob: function (daExePath, pluginDir, jobReq) {
+            // Try live local da-daemon first for L1 cache speed; seamlessly fall back to DzProcess CLI.
+            var rec = runJobViaDaemon(jobReq);
+            if (rec !== null) {
+                return rec;
+            }
+            return runJobViaCli(daExePath, pluginDir, jobReq);
+        }
+    };
+})();

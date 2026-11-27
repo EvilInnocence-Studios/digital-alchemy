@@ -1,0 +1,489 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GraphDocument",
+  "description": "Top-level procedural generation graph document (`*.dagraph.json`).\n\nExplicitly separates execution semantics (`nodes`, `edges`, `outputs`, `exposed_parameters`, `host_bindings`) from visual node-editor layout state (`ui`, `groups`) so the same file works cleanly in JSON today and inside a visual node editor in the future.",
+  "type": "object",
+  "required": [
+    "graph_id",
+    "name"
+  ],
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "edges": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/GraphEdge"
+      }
+    },
+    "exposed_parameters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ExposedParameter"
+      }
+    },
+    "graph_id": {
+      "type": "string"
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/NodeGroup"
+      }
+    },
+    "host_bindings": {
+      "default": {},
+      "allOf": [
+        {
+          "$ref": "#/definitions/HostBindings"
+        }
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "name": {
+      "type": "string"
+    },
+    "nodes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/GraphNode"
+      }
+    },
+    "outputs": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/GraphOutput"
+      }
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "type": "string"
+    },
+    "seed": {
+      "default": 0,
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    }
+  },
+  "definitions": {
+    "AssetQueryValue": {
+      "description": "Structured asset query value for `asset_query` parameters.",
+      "type": "object",
+      "required": [
+        "tags"
+      ],
+      "properties": {
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CurveKey": {
+      "description": "A single keyframe on a 1D curve ramp parameter.",
+      "type": "object",
+      "required": [
+        "t",
+        "value"
+      ],
+      "properties": {
+        "t": {
+          "type": "number",
+          "format": "double"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "EdgeSource": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/NodePortRef"
+        },
+        {
+          "type": "object",
+          "required": [
+            "host_binding"
+          ],
+          "properties": {
+            "host_binding": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "EdgeUiState": {
+      "description": "Optional visual routing hints for an edge in a node editor.",
+      "type": "object",
+      "properties": {
+        "reroute_points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 2,
+            "minItems": 2
+          }
+        }
+      }
+    },
+    "ExposedParameter": {
+      "description": "Promotes an internal node parameter to the graph's top-level UI / preset surface.",
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "target_node",
+        "target_param"
+      ],
+      "properties": {
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "target_node": {
+          "type": "string"
+        },
+        "target_param": {
+          "type": "string"
+        }
+      }
+    },
+    "GraphEdge": {
+      "description": "Directed data connection between a node output (or host binding) and a node input port.",
+      "type": "object",
+      "required": [
+        "from",
+        "id",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/EdgeSource"
+        },
+        "id": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "#/definitions/NodePortRef"
+        },
+        "ui": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/EdgeUiState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "GraphNode": {
+      "description": "A single generator invocation inside the DAG.",
+      "type": "object",
+      "required": [
+        "generator",
+        "id"
+      ],
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "generator": {
+          "description": "Generator plugin ID (e.g., `com.da.landscape.erosion`).",
+          "type": "string"
+        },
+        "id": {
+          "description": "Stable string identifier unique within the graph.",
+          "type": "string"
+        },
+        "params": {
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ParamValue"
+          }
+        },
+        "seed_offset": {
+          "default": 0,
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        },
+        "ui": {
+          "description": "Visual node-editor layout state (ignored by the execution engine).",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/NodeUiState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version_req": {
+          "description": "SemVer requirement string (e.g., `^0.1`).",
+          "default": "*",
+          "type": "string"
+        }
+      }
+    },
+    "GraphOutput": {
+      "description": "Designates a node output port to include in the final assembled scene output.",
+      "type": "object",
+      "required": [
+        "node",
+        "port"
+      ],
+      "properties": {
+        "layer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "node": {
+          "type": "string"
+        },
+        "port": {
+          "type": "string"
+        }
+      }
+    },
+    "HostBindingInput": {
+      "type": "object",
+      "required": [
+        "binding_id",
+        "port_type"
+      ],
+      "properties": {
+        "binding_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "optional": {
+          "default": true,
+          "type": "boolean"
+        },
+        "port_type": {
+          "$ref": "#/definitions/PortType"
+        }
+      }
+    },
+    "HostBindings": {
+      "description": "Declares inputs that a host application (Blender, Unity, Daz, Poser) can bind into the graph (such as selected curves, footprints, or an AssetCatalog).",
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/HostBindingInput"
+          }
+        }
+      }
+    },
+    "NodeGroup": {
+      "description": "Visual grouping frame / comment box for a future node editor.",
+      "type": "object",
+      "required": [
+        "h",
+        "id",
+        "label",
+        "w",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "h": {
+          "type": "number",
+          "format": "double"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "w": {
+          "type": "number",
+          "format": "double"
+        },
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "NodePortRef": {
+      "type": "object",
+      "required": [
+        "node",
+        "port"
+      ],
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "port": {
+          "type": "string"
+        }
+      }
+    },
+    "NodeUiState": {
+      "description": "Visual layout metadata for a node in a future 2D node-graph editor.",
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "collapsed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "width": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "ParamValue": {
+      "description": "Concrete parameter value stored in a graph node or preset.\n\nVariant order matters for untagged JSON deserialization: integers parse as `Int` before `Float`, and fixed arrays match by length (4 -> 3 -> 2).",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CurveKey"
+          }
+        },
+        {
+          "$ref": "#/definitions/AssetQueryValue"
+        }
+      ]
+    },
+    "PortType": {
+      "type": "string",
+      "pattern": "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
+    }
+  }
+}

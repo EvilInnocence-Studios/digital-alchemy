@@ -1,0 +1,114 @@
+// DAZ Studio version 4.10+ script
+// Digital Alchemy Bridge — Main UI Dialog (`DA_Studio.dsa`)
+
+(function () {
+    var scriptDir = new DzFileInfo(getScriptFileName()).path();
+    include(scriptDir + "/da_client.dsa");
+    include(scriptDir + "/da_scene_sync.dsa");
+    include(scriptDir + "/da_catalog_scanner.dsa");
+
+    var dlg = new DzBasicDialog();
+    dlg.caption = "Digital Alchemy — Daz Studio Bridge";
+
+    var mainVBox = new DzVGroupBox(dlg);
+    mainVBox.title = "Graph & Engine Configuration";
+
+    // Graph file path
+    var graphRow = new DzHGroupBox(mainVBox);
+    graphRow.flat = true;
+    var graphLbl = new DzLabel(graphRow);
+    graphLbl.text = "Graph JSON:";
+    var graphEdit = new DzLineEdit(graphRow);
+    graphEdit.text = scriptDir + "/../../examples/hillside-cottage.dagraph.json";
+    var browseGraphBtn = new DzPushButton(graphRow);
+    browseGraphBtn.text = "Browse...";
+    connect(browseGraphBtn, "clicked()", function () {
+        var picked = FileDialog.doFileDialog(true, "Select DA Graph", scriptDir + "/../../examples", "DA Graphs (*.json)");
+        if (picked) graphEdit.text = picked;
+    });
+
+    // DA CLI executable path (fallback when da-daemon is not running)
+    var exeRow = new DzHGroupBox(mainVBox);
+    exeRow.flat = true;
+    var exeLbl = new DzLabel(exeRow);
+    exeLbl.text = "DA CLI:";
+    var exeEdit = new DzLineEdit(exeRow);
+    var distExe = scriptDir + "/../../dist/da.exe";
+    exeEdit.text = (new DzFileInfo(distExe)).exists() ? distExe : (scriptDir + "/../../target/debug/da.exe");
+
+    // Optional WASM plugin directory
+    var pluginRow = new DzHGroupBox(mainVBox);
+    pluginRow.flat = true;
+    var pluginLbl = new DzLabel(pluginRow);
+    pluginLbl.text = "WASM Plugins:";
+    var pluginEdit = new DzLineEdit(pluginRow);
+    var distPlugins = scriptDir + "/../../dist/plugins";
+    pluginEdit.text = (new DzDir(distPlugins)).exists() ? distPlugins : (scriptDir + "/../../target/wasm-plugins");
+
+    // Optional Daz Content Library folder for AssetCatalog
+    var catRow = new DzHGroupBox(mainVBox);
+    catRow.flat = true;
+    var catLbl = new DzLabel(catRow);
+    catLbl.text = "Daz Props Dir:";
+    var catEdit = new DzLineEdit(catRow);
+    catEdit.text = "";
+
+    // Seed & LOD controls
+    var ctrlBox = new DzHGroupBox(mainVBox);
+    ctrlBox.flat = true;
+    var seedLbl = new DzLabel(ctrlBox);
+    seedLbl.text = "Seed:";
+    var seedSpin = new DzIntSlider(ctrlBox);
+    seedSpin.min = 0;
+    seedSpin.max = 999999;
+    seedSpin.value = 1337;
+
+    var lodLbl = new DzLabel(ctrlBox);
+    lodLbl.text = "LOD:";
+    var lodCombo = new DzComboBox(ctrlBox);
+    lodCombo.addItem("0 (Hero)");
+    lodCombo.addItem("1 (Mid)");
+    lodCombo.addItem("2 (Low)");
+
+    var statusLbl = new DzLabel(mainVBox);
+    statusLbl.text = "Ready. Connect to da-daemon or invoke da.exe automatically.";
+
+    dlg.addWidget(mainVBox);
+    dlg.setAcceptButtonText("Generate & Merge");
+
+    if (dlg.exec()) {
+        try {
+            var graph = DaClient.readJsonFile(graphEdit.text);
+            if (!graph) {
+                throw new Error("Could not read graph JSON: " + graphEdit.text);
+            }
+            graph.seed = seedSpin.value;
+
+            var catalog = DaCatalogScanner.scanFolder(catEdit.text);
+            var jobReq = {
+                graph: graph,
+                host_inputs: {
+                    asset_catalogs: {
+                        furniture_catalog: catalog
+                    }
+                },
+                lod: lodCombo.currentItem,
+                export_format: "duf"
+            };
+
+            var record = DaClient.executeJob(exeEdit.text, pluginEdit.text, jobReq);
+            if (record.status !== "completed" || !record.output_path) {
+                throw new Error(record.error || ("Job failed with status: " + record.status));
+            }
+
+            DaSceneSync.mergeDufNonDestructive(graph.graph_id, record.content_hash, record.output_path);
+            MessageBox.information(
+                "Generated '" + graph.name + "' (" + record.nodes_executed + " nodes, " + record.cache_hits + " cached).\nMerged DUF: " + record.output_path,
+                "Digital Alchemy",
+                "&OK"
+            );
+        } catch (err) {
+            MessageBox.critical("Digital Alchemy Error: " + err, "Digital Alchemy", "&OK");
+        }
+    }
+})();

@@ -1,0 +1,35 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "canonical_fixture",
+  "name": "Canonical Coordinate & Instancing Fixture",
+  "description": "Asymmetric reference fixture for verifying coordinate conversion, winding, SubD hints, and instancing across Blender, Unity, Daz Studio, and Poser.",
+  "seed": 1337,
+  "nodes": [
+    {
+      "id": "fixture_01",
+      "generator": "com.da.test.canonical_fixture",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "scale": 1.0,
+        "instance_count": 3
+      },
+      "ui": {
+        "x": 120.0,
+        "y": 120.0,
+        "width": 240.0,
+        "collapsed": false
+      }
+    }
+  ],
+  "edges": [],
+  "outputs": [
+    {
+      "node": "fixture_01",
+      "port": "scene",
+      "layer": "fixture"
+    }
+  ]
+}

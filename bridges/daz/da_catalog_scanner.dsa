@@ -1,0 +1,82 @@
+// Scans a user-chosen Daz Content Library folder for .duf props and produces
+// canonical AssetCatalog JSON (bounds converted from Daz cm -> canonical meters).
+
+var DaCatalogScanner = (function () {
+    var CM_TO_METERS = 0.01;
+
+    function inferTags(relPath, baseName) {
+        var raw = (relPath + "/" + baseName).toLowerCase();
+        var tokens = raw.split(/[^a-z0-9]+/);
+        var seen = {};
+        var tags = ["furniture"];
+        seen["furniture"] = true;
+        for (var i = 0; i < tokens.length; i++) {
+            var t = tokens[i];
+            if (t.length >= 3 && !seen[t] && t !== "duf" && t !== "props") {
+                seen[t] = true;
+                tags.push(t);
+            }
+        }
+        return tags;
+    }
+
+    function extractDufBoundsMeters(filePath) {
+        var f = new DzFile(filePath);
+        if (!f.open(DzFile.ReadOnly)) {
+            return { min: [-0.5, 0.0, -0.5], max: [0.5, 1.0, 0.5] };
+        }
+        var text = f.read();
+        f.close();
+        try {
+            var doc = JSON.parse(text);
+            if (doc && doc.geometry_library && doc.geometry_library.length > 0) {
+                var vals = doc.geometry_library[0].vertices.values;
+                if (vals && vals.length > 0) {
+                    var min = [1e9, 1e9, 1e9];
+                    var max = [-1e9, -1e9, -1e9];
+                    for (var i = 0; i < vals.length; i++) {
+                        var v = vals[i];
+                        for (var a = 0; a < 3; a++) {
+                            var m = v[a] * CM_TO_METERS;
+                            if (m < min[a]) min[a] = m;
+                            if (m > max[a]) max[a] = m;
+                        }
+                    }
+                    return { min: min, max: max };
+                }
+            }
+        } catch (e) {
+            // Compressed .duf or non-geometry preset: fall back to nominal 1m bounds.
+        }
+        return { min: [-0.5, 0.0, -0.5], max: [0.5, 1.0, 0.5] };
+    }
+
+    return {
+        scanFolder: function (folderPath) {
+            var entries = [];
+            if (!folderPath || folderPath.length === 0) {
+                return { schema_version: "1.0.0", host: "daz", assets: entries };
+            }
+            var dir = new DzDir(folderPath);
+            if (!dir.exists()) {
+                return { schema_version: "1.0.0", host: "daz", assets: entries };
+            }
+            var files = dir.entryList("*.duf", DzDir.Files);
+            for (var i = 0; i < files.length; i++) {
+                var fname = files[i];
+                var fullPath = folderPath + "/" + fname;
+                var baseName = fname.replace(/\.duf$/i, "");
+                var bb = extractDufBoundsMeters(fullPath);
+                entries.push({
+                    uri: "daz://" + fullPath,
+                    name: baseName,
+                    tags: inferTags(folderPath, baseName),
+                    bounds_min: bb.min,
+                    bounds_max: bb.max,
+                    pivot: [0.0, 0.0, 0.0]
+                });
+            }
+            return { schema_version: "1.0.0", host: "daz", assets: entries };
+        }
+    };
+})();

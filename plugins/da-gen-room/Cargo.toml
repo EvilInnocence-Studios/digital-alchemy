@@ -1,0 +1,13 @@
+[package]
+name = "da-gen-room"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+glam.workspace = true
+da-core.workspace = true
+da-ir.workspace = true
+da-schema.workspace = true
+da-stdlib.workspace = true
+rand.workspace = true

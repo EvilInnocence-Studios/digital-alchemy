@@ -1,0 +1,185 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "hillside_cottage",
+  "name": "Hillside Cottage Full Composed Scene",
+  "description": "End-to-end 4-domain DAG: Eroded Landscape -> Modular Building -> Furnished Rooms (AssetCatalog-aware) + WASM Botanical Forest (avoiding building footprint & lake).",
+  "seed": 1337,
+  "exposed_parameters": [
+    {
+      "id": "mountain_height",
+      "label": "Mountain Height",
+      "target_node": "landscape_01",
+      "target_param": "elevation_scale",
+      "group": "Landscape"
+    },
+    {
+      "id": "cottage_floors",
+      "label": "Cottage Floors",
+      "target_node": "cottage_01",
+      "target_param": "floors",
+      "group": "Architecture"
+    },
+    {
+      "id": "roof_style",
+      "label": "Roof Style",
+      "target_node": "cottage_01",
+      "target_param": "roof_style",
+      "group": "Architecture"
+    },
+    {
+      "id": "tree_species",
+      "label": "Forest Species",
+      "target_node": "forest_01",
+      "target_param": "species",
+      "group": "Vegetation"
+    },
+    {
+      "id": "tree_count",
+      "label": "Tree Count",
+      "target_node": "forest_01",
+      "target_param": "scatter_count",
+      "group": "Vegetation"
+    }
+  ],
+  "host_bindings": {
+    "inputs": [
+      {
+        "binding_id": "furniture_catalog",
+        "port_type": "AssetCatalog",
+        "optional": true,
+        "description": "Host-native furniture catalog (Blender Assets, Unity Prefabs, Daz Props, Poser Runtime)"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "landscape_01",
+      "generator": "com.da.landscape.erosion",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "size_x": 96.0,
+        "size_z": 96.0,
+        "resolution": 65,
+        "elevation_scale": 18.0,
+        "erosion_iterations": 6000,
+        "thermal_passes": 3,
+        "generate_water": true,
+        "water_level": 4.2
+      },
+      "ui": {
+        "x": 60.0,
+        "y": 140.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_env"
+      }
+    },
+    {
+      "id": "cottage_01",
+      "generator": "com.da.building.modular",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 10,
+      "params": {
+        "pos_x": 48.0,
+        "pos_z": 48.0,
+        "width": 11.0,
+        "depth": 8.5,
+        "floors": 2,
+        "floor_height": 3.0,
+        "roof_style": "gable",
+        "roof_pitch_deg": 35.0
+      },
+      "ui": {
+        "x": 380.0,
+        "y": 100.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_arch"
+      }
+    },
+    {
+      "id": "interior_01",
+      "generator": "com.da.room.interior",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 20,
+      "params": {
+        "room_type": "auto",
+        "furniture_density": 1.0,
+        "clutter_density": 0.6
+      },
+      "ui": {
+        "x": 700.0,
+        "y": 100.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_arch"
+      }
+    },
+    {
+      "id": "forest_01",
+      "generator": "com.da.plant.vegetation",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 30,
+      "params": {
+        "species": "pine",
+        "age": 1.1,
+        "branch_levels": 3,
+        "leaf_density": 1.0,
+        "scatter_count": 28,
+        "min_spacing": 7.0,
+        "min_elevation": 4.8,
+        "max_elevation": 16.5
+      },
+      "ui": {
+        "x": 700.0,
+        "y": 340.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_env"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": { "node": "landscape_01", "port": "heightfield" },
+      "to": { "node": "cottage_01", "port": "terrain" }
+    },
+    {
+      "id": "e2",
+      "from": { "node": "cottage_01", "port": "floorplan" },
+      "to": { "node": "interior_01", "port": "floorplan" }
+    },
+    {
+      "id": "e3",
+      "from": { "host_binding": "furniture_catalog" },
+      "to": { "node": "interior_01", "port": "asset_catalog" }
+    },
+    {
+      "id": "e4",
+      "from": { "node": "landscape_01", "port": "heightfield" },
+      "to": { "node": "forest_01", "port": "terrain" }
+    },
+    {
+      "id": "e5",
+      "from": { "node": "cottage_01", "port": "exclusion_mask" },
+      "to": { "node": "forest_01", "port": "exclusion_mask" }
+    }
+  ],
+  "outputs": [
+    { "node": "landscape_01", "port": "scene", "layer": "landscape" },
+    { "node": "cottage_01", "port": "scene", "layer": "buildings" },
+    { "node": "interior_01", "port": "scene", "layer": "interiors" },
+    { "node": "forest_01", "port": "scene", "layer": "vegetation" }
+  ],
+  "groups": [
+    { "id": "grp_env", "label": "Environment & Foliage", "color": "#2E7D32", "x": 30, "y": 60, "w": 940, "h": 480 },
+    { "id": "grp_arch", "label": "Cottage & Interiors", "color": "#1565C0", "x": 350, "y": 60, "w": 620, "h": 240 }
+  ]
+}

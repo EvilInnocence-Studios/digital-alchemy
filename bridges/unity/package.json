@@ -1,0 +1,8 @@
+{
+  "name": "com.da.unity-bridge",
+  "version": "0.1.0",
+  "displayName": "Digital Alchemy — Unity Editor Bridge",
+  "description": "Digital Alchemy procedural content generation bridge for the Unity Editor via native C ABI P/Invoke.",
+  "unity": "2022.3",
+  "keywords": ["da", "procedural", "landscape", "buildings", "authoring"]
+}

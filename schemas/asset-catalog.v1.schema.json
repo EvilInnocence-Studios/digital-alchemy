@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AssetCatalog",
+  "description": "Lightweight catalog of host-native assets (Blender Assets, Unity Prefabs, Daz Props, Poser Runtime items) supplied to generators without transferring raw geometry into the DA core.",
+  "type": "object",
+  "properties": {
+    "assets": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/AssetCatalogEntry"
+      }
+    },
+    "host": {
+      "default": "",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "AssetCatalogEntry": {
+      "description": "Metadata descriptor for a single host asset in canonical meters (RH, Y-Up).",
+      "type": "object",
+      "required": [
+        "bounds_max",
+        "bounds_min",
+        "name",
+        "uri"
+      ],
+      "properties": {
+        "bounds_max": {
+          "description": "Maximum corner of the asset's bounding box in canonical meters.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "bounds_min": {
+          "description": "Minimum corner of the asset's bounding box in canonical meters.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "forward_axis": {
+          "description": "Optional forward direction in canonical space (defaults to -Z).",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "pivot": {
+          "description": "Local pivot offset in canonical meters.",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "tags": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uri": {
+          "description": "Host-resolvable URI (e.g., `daz://Props/Furniture/Chair01.duf`, `unity://Prefabs/Chair.prefab`).",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

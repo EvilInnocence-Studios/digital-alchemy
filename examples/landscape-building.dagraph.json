@@ -1,0 +1,126 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "landscape_building_v1",
+  "name": "Eroded Hillside & Modular Building",
+  "description": "Phase 1 composed DAG: eroded landscape heightfield feeds directly into a terrain-seated modular building with instanced windows.",
+  "seed": 2026,
+  "exposed_parameters": [
+    {
+      "id": "terrain_elevation",
+      "label": "Mountain Height",
+      "target_node": "landscape_01",
+      "target_param": "elevation_scale",
+      "group": "Landscape"
+    },
+    {
+      "id": "building_floors",
+      "label": "Building Floors",
+      "target_node": "building_01",
+      "target_param": "floors",
+      "group": "Architecture"
+    },
+    {
+      "id": "roof_style",
+      "label": "Roof Style",
+      "target_node": "building_01",
+      "target_param": "roof_style",
+      "group": "Architecture"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "landscape_01",
+      "generator": "com.da.landscape.erosion",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "size_x": 96.0,
+        "size_z": 96.0,
+        "resolution": 65,
+        "elevation_scale": 18.0,
+        "erosion_iterations": 8000,
+        "thermal_passes": 3,
+        "generate_water": true,
+        "water_level": 4.2
+      },
+      "ui": {
+        "x": 80.0,
+        "y": 120.0,
+        "width": 250.0,
+        "collapsed": false,
+        "group_id": "grp_terrain"
+      }
+    },
+    {
+      "id": "building_01",
+      "generator": "com.da.building.modular",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 100,
+      "params": {
+        "pos_x": 48.0,
+        "pos_z": 48.0,
+        "width": 12.0,
+        "depth": 9.0,
+        "floors": 2,
+        "floor_height": 3.1,
+        "roof_style": "gable",
+        "roof_pitch_deg": 34.0
+      },
+      "ui": {
+        "x": 420.0,
+        "y": 120.0,
+        "width": 250.0,
+        "collapsed": false,
+        "group_id": "grp_arch"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_terrain_to_building",
+      "from": {
+        "node": "landscape_01",
+        "port": "heightfield"
+      },
+      "to": {
+        "node": "building_01",
+        "port": "terrain"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "node": "landscape_01",
+      "port": "scene",
+      "layer": "landscape"
+    },
+    {
+      "node": "building_01",
+      "port": "scene",
+      "layer": "buildings"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp_terrain",
+      "label": "Terrain",
+      "color": "#2E7D32",
+      "x": 50.0,
+      "y": 80.0,
+      "w": 310.0,
+      "h": 260.0
+    },
+    {
+      "id": "grp_arch",
+      "label": "Buildings",
+      "color": "#1565C0",
+      "x": 390.0,
+      "y": 80.0,
+      "w": 310.0,
+      "h": 260.0
+    }
+  ]
+}

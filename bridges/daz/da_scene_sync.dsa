@@ -1,0 +1,93 @@
+// Non-destructive Scene Merge for Daz Studio (.duf -> managed DA_<graph_id> root group)
+
+var DaSceneSync = (function () {
+    var DATA_NAME = "DA_Framework_Provenance";
+
+    function findManagedRoot(graphId) {
+        var rootName = "DA_" + graphId;
+        var nodes = Scene.getNodeList();
+        for (var i = 0; i < nodes.length; i++) {
+            var n = nodes[i];
+            if (n.getName() === rootName) {
+                var ed = n.findDataItem(DATA_NAME);
+                if (ed) {
+                    return n;
+                }
+            }
+        }
+        return null;
+    }
+
+    function removeSubtree(node) {
+        var children = node.getNodeChildren(false);
+        for (var i = children.length - 1; i >= 0; i--) {
+            removeSubtree(children[i]);
+        }
+        Scene.removeNode(node);
+    }
+
+    function snapshotRootNodes() {
+        var set = {};
+        var nodes = Scene.getNodeList();
+        for (var i = 0; i < nodes.length; i++) {
+            if (!nodes[i].getNodeParent()) {
+                set[nodes[i].getElementID()] = true;
+            }
+        }
+        return set;
+    }
+
+    return {
+        mergeDufNonDestructive: function (graphId, contentHash, dufPath) {
+            beginUndo();
+            try {
+                var managedRoot = findManagedRoot(graphId);
+                if (managedRoot) {
+                    // Remove only previously generated children; preserve the rest of the user's scene.
+                    var oldChildren = managedRoot.getNodeChildren(false);
+                    for (var i = oldChildren.length - 1; i >= 0; i--) {
+                        removeSubtree(oldChildren[i]);
+                    }
+                } else {
+                    managedRoot = new DzNode();
+                    managedRoot.setName("DA_" + graphId);
+                    managedRoot.setLabel("DA: " + graphId);
+                    var data = new DzSimpleElementData(DATA_NAME, true);
+                    managedRoot.addDataItem(data);
+                    Scene.addNode(managedRoot);
+                }
+
+                // Store latest provenance hash on the managed root node.
+                var prov = managedRoot.findDataItem(DATA_NAME);
+                if (prov) {
+                    var settings = prov.getSettings();
+                    settings.setStringValue("da_graph_id", graphId);
+                    settings.setStringValue("da_content_hash", contentHash || "");
+                    settings.setStringValue("da_last_duf", dufPath);
+                }
+
+                // Snapshot current top-level scene nodes, merge the .duf, then parent newly added roots.
+                var beforeIds = snapshotRootNodes();
+                var contentMgr = App.getContentMgr();
+                var ok = contentMgr.openFile(dufPath, true);
+                if (!ok) {
+                    throw new Error("Daz ContentMgr failed to merge DUF: " + dufPath);
+                }
+
+                var afterNodes = Scene.getNodeList();
+                for (var j = 0; j < afterNodes.length; j++) {
+                    var n = afterNodes[j];
+                    if (n !== managedRoot && !n.getNodeParent() && !beforeIds[n.getElementID()]) {
+                        managedRoot.addNodeChild(n, true);
+                    }
+                }
+
+                acceptUndo("DA Generate: " + graphId);
+                return managedRoot;
+            } catch (e) {
+                cancelUndo();
+                throw e;
+            }
+        }
+    };
+})();

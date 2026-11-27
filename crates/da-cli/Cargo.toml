@@ -1,0 +1,21 @@
+[package]
+name = "da-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "da"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+da-core.workspace = true
+da-daemon.workspace = true
+da-gen-building.workspace = true
+da-gen-landscape.workspace = true
+da-gen-room.workspace = true
+da-ir.workspace = true
+da-schema.workspace = true
+serde_json.workspace = true

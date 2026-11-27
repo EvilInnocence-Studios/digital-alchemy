@@ -1,0 +1,419 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GeneratorManifest",
+  "description": "Self-describing manifest declaring a generator plugin's identity, ports, capabilities, runtime backend, and parameter schema (used to auto-generate host UIs).",
+  "type": "object",
+  "required": [
+    "category",
+    "id",
+    "name",
+    "version"
+  ],
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InputPortSpec"
+      }
+    },
+    "name": {
+      "type": "string"
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/OutputPortSpec"
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ParamSpec"
+      }
+    },
+    "runtime": {
+      "default": {
+        "kind": "builtin"
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/RuntimeSpec"
+        }
+      ]
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "AssetQueryValue": {
+      "description": "Structured asset query value for `asset_query` parameters.",
+      "type": "object",
+      "required": [
+        "tags"
+      ],
+      "properties": {
+        "style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CurveKey": {
+      "description": "A single keyframe on a 1D curve ramp parameter.",
+      "type": "object",
+      "required": [
+        "t",
+        "value"
+      ],
+      "properties": {
+        "t": {
+          "type": "number",
+          "format": "double"
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "InputPortSpec": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "cardinality": {
+          "default": "single",
+          "allOf": [
+            {
+              "$ref": "#/definitions/PortCardinality"
+            }
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/definitions/PortType"
+        }
+      }
+    },
+    "OutputPortSpec": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/definitions/PortType"
+        }
+      }
+    },
+    "ParamSpec": {
+      "description": "Declarative parameter definition used both for runtime validation and automatic UI generation in Blender, Unity, Daz Studio, and Poser.",
+      "type": "object",
+      "required": [
+        "default",
+        "id",
+        "label",
+        "type"
+      ],
+      "properties": {
+        "default": {
+          "$ref": "#/definitions/ParamValue"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "step": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "type": {
+          "$ref": "#/definitions/ParamType"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visible_when": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/VisibleWhen"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ParamType": {
+      "type": "string",
+      "enum": [
+        "bool",
+        "int",
+        "float",
+        "string",
+        "enum",
+        "vec2",
+        "vec3",
+        "color_rgba",
+        "seed",
+        "material_ref",
+        "asset_query",
+        "curve_ramp"
+      ]
+    },
+    "ParamValue": {
+      "description": "Concrete parameter value stored in a graph node or preset.\n\nVariant order matters for untagged JSON deserialization: integers parse as `Int` before `Float`, and fixed arrays match by length (4 -> 3 -> 2).",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "type": "number",
+          "format": "double"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CurveKey"
+          }
+        },
+        {
+          "$ref": "#/definitions/AssetQueryValue"
+        }
+      ]
+    },
+    "PortCardinality": {
+      "type": "string",
+      "enum": [
+        "single",
+        "many"
+      ]
+    },
+    "PortType": {
+      "type": "string",
+      "pattern": "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
+    },
+    "RuntimeKind": {
+      "type": "string",
+      "enum": [
+        "builtin",
+        "native_dynamic",
+        "wasm_component"
+      ]
+    },
+    "RuntimeSpec": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "entry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/definitions/RuntimeKind"
+        }
+      }
+    },
+    "VisibleWhen": {
+      "description": "Simple declarative visibility predicate for auto-generated host UIs.",
+      "type": "object",
+      "required": [
+        "param"
+      ],
+      "properties": {
+        "eq": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ParamValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gt": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "in": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/definitions/ParamValue"
+          }
+        },
+        "lt": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        },
+        "ne": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/ParamValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "param": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

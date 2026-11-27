@@ -1,0 +1,108 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "terrain_scatter_demo",
+  "name": "Terrain + Box Scatter Demo",
+  "description": "Two-node DAG demonstrating heightfield chaining, instancing, exposed parameters, and node-editor layout groups.",
+  "seed": 42,
+  "exposed_parameters": [
+    {
+      "id": "terrain_height",
+      "label": "Terrain Amplitude",
+      "target_node": "terrain_01",
+      "target_param": "amplitude",
+      "group": "Landscape"
+    },
+    {
+      "id": "crate_count",
+      "label": "Crate Count",
+      "target_node": "scatter_01",
+      "target_param": "count",
+      "group": "Props"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "terrain_01",
+      "generator": "com.da.test.heightfield_demo",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "size": 32.0,
+        "resolution": 33,
+        "amplitude": 5.5
+      },
+      "ui": {
+        "x": 80.0,
+        "y": 140.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_env"
+      }
+    },
+    {
+      "id": "scatter_01",
+      "generator": "com.da.test.box_scatter",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 10,
+      "params": {
+        "count": 18,
+        "box_size": 1.2
+      },
+      "ui": {
+        "x": 420.0,
+        "y": 140.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_props"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": {
+        "node": "terrain_01",
+        "port": "heightfield"
+      },
+      "to": {
+        "node": "scatter_01",
+        "port": "terrain"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "node": "terrain_01",
+      "port": "scene",
+      "layer": "terrain"
+    },
+    {
+      "node": "scatter_01",
+      "port": "scene",
+      "layer": "props"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp_env",
+      "label": "Environment",
+      "color": "#2E7D32",
+      "x": 50.0,
+      "y": 90.0,
+      "w": 300.0,
+      "h": 240.0
+    },
+    {
+      "id": "grp_props",
+      "label": "Scattered Props",
+      "color": "#1565C0",
+      "x": 390.0,
+      "y": 90.0,
+      "w": 300.0,
+      "h": 240.0
+    }
+  ]
+}
