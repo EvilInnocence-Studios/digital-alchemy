@@ -41,7 +41,9 @@ def main() -> None:
     rx, ry, rz = quat_xyzw_to_euler_xyz_deg((0.0, 0.70710678, 0.0, 0.70710678))
     assert abs(ry - 90.0) < 0.1 and abs(rx) < 0.1 and abs(rz) < 0.1
 
-    da_exe = ROOT / "target" / "debug" / "da.exe"
+    da_exe = ROOT / "target" / "release" / "da.exe"
+    if not da_exe.exists():
+        da_exe = ROOT / "target" / "debug" / "da.exe"
     wasm_dir = ROOT / "target" / "wasm-plugins"
     graph_path = ROOT / "examples" / "hillside-cottage.dagraph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8"))

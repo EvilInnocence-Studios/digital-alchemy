@@ -20,7 +20,7 @@ use da_core::{CancelToken, DaEngine, PortData, ProgressReporter};
 use da_gen_building::BuildingGenerator;
 use da_gen_landscape::LandscapeGenerator;
 use da_gen_room::RoomGenerator;
-use da_ir::{CurveSetData, export_duf, export_glb, export_obj, export_usda};
+use da_ir::{CurveSetData, GraphData, export_duf, export_glb, export_obj, export_usda};
 use da_schema::{AssetCatalog, GraphDocument};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -53,6 +53,8 @@ pub struct HostInputsPayload {
     pub polygons_2d: BTreeMap<String, Vec<[f32; 2]>>,
     #[serde(default)]
     pub curve_sets: BTreeMap<String, CurveSetData>,
+    #[serde(default)]
+    pub graphs: BTreeMap<String, GraphData>,
 }
 
 impl HostInputsPayload {
@@ -66,6 +68,9 @@ impl HostInputsPayload {
         }
         for (k, v) in self.curve_sets {
             map.insert(k, PortData::CurveSet(Arc::new(v)));
+        }
+        for (k, v) in self.graphs {
+            map.insert(k, PortData::Graph(Arc::new(v)));
         }
         map
     }
@@ -453,6 +458,16 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<SharedState>) -> std::io
         );
     }
 
+    // Serve Vite-built static JS/CSS/font/icon assets from editor/dist/assets/ (strictly sandboxed).
+    if method == "GET"
+        && let Some(rel) = path.strip_prefix("/assets/")
+    {
+        if let Some((mime, bytes)) = load_editor_asset(rel) {
+            return write_raw_response(&mut stream, 200, "OK", mime, &bytes);
+        }
+        return write_json_response(&mut stream, 404, "Not Found", &json!({"error": "Asset not found"}));
+    }
+
     // Enforce Bearer token auth on all API endpoints.
     let expected = format!("Bearer {}", state.token);
     if auth_header.as_deref() != Some(expected.as_str()) {
@@ -676,6 +691,8 @@ fn write_raw_response(
 
 fn load_editor_html(token: &str) -> String {
     let candidates = [
+        PathBuf::from("editor/dist/index.html"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../editor/dist/index.html"),
         PathBuf::from("editor/index.html"),
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../editor/index.html"),
     ];
@@ -684,8 +701,42 @@ fn load_editor_html(token: &str) -> String {
             return raw.replace("__DA_DAEMON_TOKEN__", token);
         }
     }
-    "<!doctype html><html><body><h1>DA Daemon Running</h1><p>editor/index.html not found.</p></body></html>"
+    "<!doctype html><html><body><h1>DA Daemon Running</h1><p>editor/dist/index.html not found.</p></body></html>"
         .to_string()
+}
+
+fn load_editor_asset(rel_path: &str) -> Option<(&'static str, Vec<u8>)> {
+    // Reject empty paths, path traversal, or subdirectories outside assets/.
+    if rel_path.is_empty()
+        || rel_path.contains("..")
+        || rel_path.contains('/')
+        || rel_path.contains('\\')
+    {
+        return None;
+    }
+    let asset_dirs = [
+        PathBuf::from("editor/dist/assets"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../editor/dist/assets"),
+    ];
+    for dir in asset_dirs {
+        let candidate = dir.join(rel_path);
+        if candidate.is_file()
+            && let Ok(bytes) = fs::read(&candidate)
+        {
+            let mime = match candidate.extension().and_then(|e| e.to_str()) {
+                Some("js") | Some("mjs") => "application/javascript; charset=utf-8",
+                Some("css") => "text/css; charset=utf-8",
+                Some("svg") => "image/svg+xml",
+                Some("png") => "image/png",
+                Some("woff2") => "font/woff2",
+                Some("wasm") => "application/wasm",
+                Some("map") | Some("json") => "application/json; charset=utf-8",
+                _ => "application/octet-stream",
+            };
+            return Some((mime, bytes));
+        }
+    }
+    None
 }
 
 fn load_example_graphs() -> BTreeMap<String, Value> {

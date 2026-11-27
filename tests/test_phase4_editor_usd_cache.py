@@ -26,7 +26,9 @@ from da_poser.client import DaemonClient
 
 
 def main() -> None:
-    da_exe = ROOT / "target" / "debug" / "da.exe"
+    da_exe = ROOT / "target" / "release" / "da.exe"
+    if not da_exe.exists():
+        da_exe = ROOT / "target" / "debug" / "da.exe"
     wasm_dir = ROOT / "target" / "wasm-plugins"
     graph_path = ROOT / "examples" / "hillside-cottage.dagraph.json"
     graph = json.loads(graph_path.read_text(encoding="utf-8"))
@@ -111,12 +113,25 @@ def main() -> None:
             disc = json.loads(discovery_file.read_text(encoding="utf-8"))
             base_url = f"http://{disc['host']}:{disc['port']}"
 
-            # Verify Visual Node Editor HTML served at GET / with injected session token.
+            # Verify Visual Node Editor HTML served at GET / with injected session token
+            # and Vite static /assets/* bundle serving.
             with urllib.request.urlopen(f"{base_url}/", timeout=10) as resp:
                 html = resp.read().decode("utf-8")
             assert "Digital Alchemy" in html
             assert disc["token"] in html
             assert "__DA_DAEMON_TOKEN__" not in html
+
+            import re
+            asset_paths = re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
+            assert asset_paths, f"Expected Vite /assets/* references in HTML:\n{html}"
+            for ap in asset_paths:
+                with urllib.request.urlopen(f"{base_url}{ap}", timeout=10) as aresp:
+                    assert aresp.status == 200 and len(aresp.read()) > 100
+                    ctype = aresp.headers.get("Content-Type", "")
+                    if ap.endswith(".js"):
+                        assert "javascript" in ctype, f"Expected JS mime, got {ctype}"
+                    elif ap.endswith(".css"):
+                        assert "text/css" in ctype, f"Expected CSS mime, got {ctype}"
 
             # Verify /v1/examples returns hillside-cottage.dagraph.json.
             client = DaemonClient.from_discovery_file(discovery_file)

@@ -40,11 +40,12 @@ Digital Alchemy gives you a three-panel visual workspace right in your browser�
 ```
 
 ### Loading & Exploring an Example Scene
-1. Pick **`hillside-cottage.dagraph.json`** from the dropdown in the top bar.
-2. Click **Generate Preview** (blue button).
+1. Pick **`hillside-cottage.dagraph.json`** (or **`downtown-skyscraper.dagraph.json`**) from the scene dropdown in the top bar.
+2. Click **Generate** (blue button).
 3. In the top-right **3D Viewport**:
    - **Left-click + drag** to orbit around the scene.
    - **Scroll wheel** to zoom in and out.
+   - Click **Full Screen** in the top-right corner of the 3D viewport to expand the preview across the full window (click **Split View** or press `Esc` to return to the node editor). You can keep clicking **Generate** or changing seeds directly from the top bar while in full-screen preview.
 
 ### Tweaking Parameters & Seeds
 - **Click any node** on the canvas (for example, `cottage_01` or `forest_01`) to show its controls in the **Inspector** on the bottom-right.
@@ -58,11 +59,14 @@ Digital Alchemy gives you a three-panel visual workspace right in your browser�
 ### Wiring & Navigating the Node Canvas
 - **Pan the Canvas:** Left-click and drag anywhere on the empty canvas background.
 - **Zoom the Canvas:** Scroll the mouse wheel (zooms toward your cursor; click **Reset View** in the bottom-left to recenter at 100%).
-- **Add a Node:** Click any generator card in the **Registered Plugins** sidebar on the left.
-- **Move a Node:** Drag its title bar anywhere on the canvas.
-- **Connect a Wire:** Click a colored dot on the **right side** (output) of one node, then click a matching colored dot on the **left side** (input) of another node.
+- **Add a Node:** Drag any generator card from the **Registered Plugins** sidebar on the left and drop it anywhere on the canvas.
+- **Select / Multi-Select Nodes:** Click a node to select it, **`Ctrl+click`** (`Cmd+click` on macOS) to toggle additional nodes in the selection, or click empty canvas space (without dragging) to deselect all nodes.
+- **Move Nodes:** Drag a node's title bar anywhere on the canvas (when multiple nodes are selected, dragging any of them moves the entire group together).
+- **Delete Selected Nodes:** Press the **`Delete`** key to remove all selected nodes and their connected wires.
+- **Connect a Wire:** Drag directly from any port dot (either output → input or input → output) and drop onto a matching highlighted port (compatible ports glow and magnetically snap as you approach; click-then-click wiring is also supported):
   - **Green (`Heightfield`):** Terrain elevation & biome data (Landscape → Building or Plant).
   - **Orange (`Polygon2D`):** 2D footprints & exclusion zones (Building → Plant so trees never grow through walls).
+  - **Teal (`Graph`):** Spatial vertex-and-edge graphs (subdivision edge networks, street topologies, adjacency).
   - **Purple (`FloorplanGraph`):** Interior rooms & doors (Building → Room).
   - **Cyan (`AssetCatalog`):** Your own native 3D prop library (Host App → Room).
   - **Blue (`SceneIR`):** Final 3D geometry & instances.
@@ -70,11 +74,12 @@ Digital Alchemy gives you a three-panel visual workspace right in your browser�
 - **Check Diagnostics:** If two ports are incompatible or a required input is missing, the **Diagnostics** box in the lower-left explains the issue in plain English.
 
 ### Exporting Your Scene or Saving a Preset
-- **`.glb`** — Best for quick previews, web viewers, Godot, and general PBR interchange.
-- **`.duf (Daz)`** — Native Daz Studio scene subset with centimeter scale, quad/SubD meshes, Iray PBR base channels, and native Daz instances.
-- **`.usda (USD)`** — OpenUSD ASCII for Blender USD, Houdini, Unreal, and Maya (includes native `PointInstancer` and `UsdPreviewSurface`).
-- **`.obj (Poser)`** — Universal Wavefront OBJ preserving quad/ngon topology and material groups.
-- **Save Graph JSON** — Downloads your edited node graph (`*.dagraph.json`) so you can load it directly in Blender, Daz Studio, Poser, or Unity later!
+Open the **Export ▾** menu in the top-right corner of the toolbar:
+- **glTF Binary (`.glb`)** — Best for quick previews, web viewers, Godot, and general PBR interchange.
+- **Daz Studio (`.duf`)** — Native Daz Studio scene subset with centimeter scale, quad/SubD meshes, Iray PBR base channels, and native Daz instances.
+- **OpenUSD (`.usda`)** — OpenUSD ASCII for Blender USD, Houdini, Unreal, and Maya (includes native `PointInstancer` and `UsdPreviewSurface`).
+- **Wavefront OBJ (`.obj`)** — Universal Wavefront OBJ preserving quad/ngon topology and material groups.
+- **Save Graph (`.dagraph.json`)** — Downloads your edited node graph so you can load it directly in Blender, Daz Studio, Poser, or Unity later!
 
 ---
 
@@ -105,7 +110,22 @@ Furnishes rooms automatically—either standalone or wired to a Building's `floo
 A portable WebAssembly (`.wasm`) generator creating branching trees, shrubs, and entire forests.
 - **Botany:** Choose `species` (`oak`, `pine`, `shrub`), `Maturity / Scale`, `Branching Depth` (`1–4`), and `Canopy Density`.
 - **Scattering:** Set `Forest Instance Count`, `Minimum Spacing` (Poisson-disk blue noise prevents clumping), `Minimum Elevation` (keep trees out of lakes), and `Maximum Elevation` (treeline).
-- **Exclusion Zones:** Connect one or more Building `exclusion_mask` outputs so trees automatically clear around every building!
+- **Exclusion Zones:** Connect one or more Building or Skyscraper `exclusion_mask` outputs so trees automatically clear around every lot!
+
+### Skyscraper & Urban Plaza (`com.da.building.skyscraper`)
+A portable WebAssembly (`.wasm`) generator that turns a city lot into a high-rise tower with multiple vertical profile changes and optional surrounding landscaping.
+- **Lot & Building Footprint:** Accepts an optional upstream `lot_footprint` (`Polygon2D`) or creates a parametric lot (`Lot Width`, `Lot Depth`). Control how much of the lot the tower occupies with `Lot Coverage` (`0.35–0.95`), `Podium Floors` (`0–8`), `Lobby Floor Height`, and `Footprint Style` (`auto`, `lot_inset`, `rectangle`, `chamfered`, `l_shape`, `cruciform`).
+- **Vertical Profile & Tier Transitions:** Set `Total Floors` (`8–120`), `Typical Floor Height`, `Profile Changes (Tiers)` (`2–6`), and `Setback / Morph Strength`. Leave `Profile Style` on `auto` to let the seed pick from all 6 distinct silhouette algorithms (or lock any style—each seed still varies tier heights, setbacks, shifts, footprints, and crowns):
+  - `setback_art_deco` — Classic stepped wedding-cake setbacks with stone parapets.
+  - `tapered_modern` — Smoothly tapering chamfered glass tiers.
+  - `cantilever_shift` — Dramatic stacked horizontal block shifts & overhangs.
+  - `bundled_tubes` — Clustered Willis-Tower-style tubes terminating at staggered heights.
+  - `twisted_sculptural` — Progressively rotated slabs along the vertical axis (`Total Twist Angle`).
+  - `mixed` — Deterministic combination of podium, setback, shift, and taper.
+  - Set `Mechanical Band Interval` (`0` to disable) to insert recessed mechanical louver bands automatically between tiers.
+- **Facade & Crown:** Pick `Facade System` (`auto`, `glass_curtain`, `art_deco_stone`, `diagrid_modern`, `brutalist_grid`) and `Crown Style` (`auto`, `flat_parapet`, `stepped_deco`, `sloped_glass`, `spire`, `helipad`) with modular instanced facade bays and street-level lobby canopy.
+- **Optional Plaza & Terrace Landscaping:** Toggle `Enable Lot Landscaping` to add granite-curbed plaza paving, entry walkway clearance, an optional reflecting pool (`Include Reflecting Pool`), Poisson-scattered street trees (`Plaza Tree Density`), benches, pedestrian lamps, and `Setback Sky-Terrace Greenery` on exposed setback ledges.
+- **Outputs:** Emits `scene`, `building_footprint` (`Polygon2D`), `exclusion_mask` (`Polygon2D`, covering the entire lot for downstream forests), and `floorplan` (`FloorplanGraph`, feeding lobby/ground-floor interiors into `com.da.room.interior`).
 
 ---
 

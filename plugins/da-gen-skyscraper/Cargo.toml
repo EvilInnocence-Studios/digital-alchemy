@@ -1,0 +1,16 @@
+[package]
+name = "da-gen-skyscraper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+da-ir.workspace = true
+da-plugin-sdk.workspace = true
+da-schema.workspace = true
+da-stdlib.workspace = true
+glam.workspace = true
+rand.workspace = true

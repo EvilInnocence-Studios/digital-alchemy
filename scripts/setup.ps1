@@ -26,13 +26,29 @@ if (-not ($installedTargets -contains "wasm32-unknown-unknown")) {
 Write-Host "[2/4] Building Digital Alchemy engine & plugins (first build takes ~1-2 minutes)..." -ForegroundColor Cyan
 & cargo build --release -p da-cli -p da-ffi
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& cargo build --release -p da-gen-plant --target wasm32-unknown-unknown
+& cargo build --release -p da-gen-plant -p da-gen-skyscraper --target wasm32-unknown-unknown
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+if ((Test-Path "editor\package.json") -and (Get-Command npm -ErrorAction SilentlyContinue)) {
+    Write-Host "[2b/4] Building React/Vite Visual Node Editor bundle..." -ForegroundColor Cyan
+    Push-Location "editor"
+    try {
+        if (-not (Test-Path "node_modules")) {
+            & npm install --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        & npm run build
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } finally {
+        Pop-Location
+    }
+}
 
 Write-Host "[3/4] Packaging ready-to-use dist/ folder and host bridges..." -ForegroundColor Cyan
 $Dist = Join-Path $Root "dist"
-$DistPlugins = Join-Path $Dist "plugins\plant.dapkg"
-New-Item -ItemType Directory -Force -Path $Dist, $DistPlugins | Out-Null
+$DistPlantPlugin = Join-Path $Dist "plugins\plant.dapkg"
+$DistSkyscraperPlugin = Join-Path $Dist "plugins\skyscraper.dapkg"
+New-Item -ItemType Directory -Force -Path $Dist, $DistPlantPlugin, $DistSkyscraperPlugin | Out-Null
 
 $DistExe = Join-Path $Dist "da.exe"
 try {
@@ -45,14 +61,17 @@ try {
     exit 1
 }
 Copy-Item -Force "target\release\da_ffi.dll" (Join-Path $Dist "da_ffi.dll")
-Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_plant.wasm" (Join-Path $DistPlugins "plugin.wasm")
+Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_plant.wasm" (Join-Path $DistPlantPlugin "plugin.wasm")
+Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_skyscraper.wasm" (Join-Path $DistSkyscraperPlugin "plugin.wasm")
 
 # Bundle DLL + WASM plugins into the Blender addon & Unity UPM package automatically.
 $BlenderBin = Join-Path $Root "bridges\blender\da_blender\bin"
-$BlenderPlugins = Join-Path $Root "bridges\blender\da_blender\plugins\plant.dapkg"
-New-Item -ItemType Directory -Force -Path $BlenderBin, $BlenderPlugins | Out-Null
+$BlenderPlantPlugin = Join-Path $Root "bridges\blender\da_blender\plugins\plant.dapkg"
+$BlenderSkyscraperPlugin = Join-Path $Root "bridges\blender\da_blender\plugins\skyscraper.dapkg"
+New-Item -ItemType Directory -Force -Path $BlenderBin, $BlenderPlantPlugin, $BlenderSkyscraperPlugin | Out-Null
 Copy-Item -Force "target\release\da_ffi.dll" (Join-Path $BlenderBin "da_ffi.dll")
-Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_plant.wasm" (Join-Path $BlenderPlugins "plugin.wasm")
+Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_plant.wasm" (Join-Path $BlenderPlantPlugin "plugin.wasm")
+Copy-Item -Force "target\wasm32-unknown-unknown\release\da_gen_skyscraper.wasm" (Join-Path $BlenderSkyscraperPlugin "plugin.wasm")
 
 $UnityWinBin = Join-Path $Root "bridges\unity\Plugins\Windows\x86_64"
 New-Item -ItemType Directory -Force -Path $UnityWinBin | Out-Null

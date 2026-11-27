@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use da_ir::{CurveSetData, FloorplanGraphData, HeightfieldData, PointCloudData, SceneIr};
+use da_ir::{CurveSetData, FloorplanGraphData, GraphData, HeightfieldData, PointCloudData, SceneIr};
 use da_schema::{AssetCatalog, GeneratorManifest, ParamValue};
 use da_stdlib::SeedStream;
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ pub enum WirePortData {
     Polygon2D(Vec<[f32; 2]>),
     CurveSet(CurveSetData),
     PointCloud(PointCloudData),
+    Graph(GraphData),
     AssetCatalog(AssetCatalog),
     FloorplanGraph(FloorplanGraphData),
     Custom { mime: String, bytes: Vec<u8> },

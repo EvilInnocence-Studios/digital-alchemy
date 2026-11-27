@@ -1,5 +1,6 @@
 /target
 /dist
+editor/node_modules
 bridges/blender/da_blender/bin
 bridges/blender/da_blender/plugins
 bridges/unity/Plugins

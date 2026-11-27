@@ -465,6 +465,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "da-gen-skyscraper"
+version = "0.1.0"
+dependencies = [
+ "da-ir",
+ "da-plugin-sdk",
+ "da-schema",
+ "da-stdlib",
+ "glam",
+ "rand",
+]
+
+[[package]]
 name = "da-ir"
 version = "0.1.0"
 dependencies = [

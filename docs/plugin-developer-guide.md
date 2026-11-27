@@ -220,6 +220,7 @@ Now restart **Digital Alchemy** (`Launch-Digital-Alchemy.bat`) or run `.\dist\da
 | `"Polygon2D"` | `WirePortData::Polygon2D(Vec<[f32; 2]>)` | Building footprints, road boundaries, exclusion masks |
 | `"CurveSet"` | `WirePortData::CurveSet(CurveSetData)` | Roads, rivers, cables, artist guide splines |
 | `"PointCloud"` | `WirePortData::PointCloud(PointCloudData)` | Scatter distributions with normals & scales |
+| `"Graph"` | `WirePortData::Graph(GraphData)` | Spatial/topological vertex-and-edge graphs (subdivision edges, street networks, river trees, adjacency) |
 | `"FloorplanGraph"` | `WirePortData::FloorplanGraph(FloorplanGraphData)` | Rooms, floor elevations, and door/window portals |
 | `"AssetCatalog"` | `WirePortData::AssetCatalog(AssetCatalog)` | Host-supplied native asset metadata for kitbashing |
 | `"Custom:<mime>"` | `WirePortData::Custom { mime, bytes }` | Extensible domain-specific binary/JSON payloads |

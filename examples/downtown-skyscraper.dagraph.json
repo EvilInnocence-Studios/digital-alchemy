@@ -1,0 +1,160 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "downtown_skyscraper",
+  "name": "Downtown Skyscraper & Urban Plaza",
+  "description": "Standalone high-rise tower generated from a city lot footprint with stepped vertical profile transitions, modular instanced facade bays, spire crown, street-level plaza landscaping, and sky-terrace greenery.",
+  "seed": 2048,
+  "exposed_parameters": [
+    {
+      "id": "profile_style",
+      "label": "Vertical Profile Style",
+      "target_node": "tower_01",
+      "target_param": "profile_style",
+      "group": "Silhouette"
+    },
+    {
+      "id": "tier_count",
+      "label": "Profile Tier Count",
+      "target_node": "tower_01",
+      "target_param": "tier_count",
+      "group": "Silhouette"
+    },
+    {
+      "id": "total_floors",
+      "label": "Total Floors",
+      "target_node": "tower_01",
+      "target_param": "total_floors",
+      "group": "Silhouette"
+    },
+    {
+      "id": "facade_style",
+      "label": "Facade Style",
+      "target_node": "tower_01",
+      "target_param": "facade_style",
+      "group": "Architecture"
+    },
+    {
+      "id": "crown_style",
+      "label": "Crown Style",
+      "target_node": "tower_01",
+      "target_param": "crown_style",
+      "group": "Architecture"
+    },
+    {
+      "id": "enable_landscaping",
+      "label": "Generate Lot Landscaping",
+      "target_node": "tower_01",
+      "target_param": "enable_landscaping",
+      "group": "Landscaping"
+    },
+    {
+      "id": "include_water_feature",
+      "label": "Plaza Reflecting Pool",
+      "target_node": "tower_01",
+      "target_param": "include_water_feature",
+      "group": "Landscaping"
+    }
+  ],
+  "host_bindings": {
+    "inputs": [
+      {
+        "binding_id": "urban_props",
+        "port_type": "AssetCatalog",
+        "optional": true,
+        "description": "Optional host asset catalog for benches, lamps, and lobby furniture."
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "tower_01",
+      "generator": "com.da.building.skyscraper",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "lot_width": 56.0,
+        "lot_depth": 48.0,
+        "pos_x": 0.0,
+        "pos_z": 0.0,
+        "lot_coverage": 0.56,
+        "podium_floors": 3,
+        "lobby_height": 6.5,
+        "footprint_style": "auto",
+        "total_floors": 46,
+        "floor_height": 3.6,
+        "tier_count": 4,
+        "setback_strength": 0.24,
+        "profile_style": "auto",
+        "mechanical_interval": 16,
+        "facade_style": "auto",
+        "bay_width": 3.8,
+        "crown_style": "auto",
+        "spire_height": 28.0,
+        "enable_landscaping": true,
+        "include_water_feature": true,
+        "tree_density": 0.65,
+        "enable_terrace_greenery": true
+      },
+      "ui": {
+        "x": 140.0,
+        "y": 140.0,
+        "width": 260.0,
+        "collapsed": false,
+        "group_id": "grp_tower"
+      }
+    },
+    {
+      "id": "lobby_interior",
+      "generator": "com.da.room.interior",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 15,
+      "params": {
+        "room_type": "office",
+        "furniture_density": 0.8,
+        "clutter_density": 0.4
+      },
+      "ui": {
+        "x": 490.0,
+        "y": 140.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_tower"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": { "node": "tower_01", "port": "floorplan" },
+      "to": { "node": "lobby_interior", "port": "floorplan" }
+    },
+    {
+      "id": "e2",
+      "from": { "host_binding": "urban_props" },
+      "to": { "node": "tower_01", "port": "asset_catalog" }
+    },
+    {
+      "id": "e3",
+      "from": { "host_binding": "urban_props" },
+      "to": { "node": "lobby_interior", "port": "asset_catalog" }
+    }
+  ],
+  "outputs": [
+    { "node": "tower_01", "port": "scene", "layer": "buildings" },
+    { "node": "lobby_interior", "port": "scene", "layer": "interiors" }
+  ],
+  "groups": [
+    {
+      "id": "grp_tower",
+      "label": "Downtown Skyscraper & Lobby",
+      "color": "#1565C0",
+      "x": 100,
+      "y": 80,
+      "w": 670,
+      "h": 280
+    }
+  ]
+}

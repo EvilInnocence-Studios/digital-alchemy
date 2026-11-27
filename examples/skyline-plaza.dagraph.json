@@ -1,0 +1,220 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "skyline_plaza",
+  "name": "Twin-Tower Skyline & Parkland",
+  "description": "Multi-tower urban skyline seated on terrain: an Art Deco setback spire tower beside a cantilevered glass high-rise, surrounded by parkland trees that automatically respect both lots' exclusion masks.",
+  "seed": 4242,
+  "exposed_parameters": [
+    {
+      "id": "tower_a_profile",
+      "label": "Landmark Tower Profile",
+      "target_node": "tower_landmark",
+      "target_param": "profile_style",
+      "group": "Landmark Tower"
+    },
+    {
+      "id": "tower_a_floors",
+      "label": "Landmark Floors",
+      "target_node": "tower_landmark",
+      "target_param": "total_floors",
+      "group": "Landmark Tower"
+    },
+    {
+      "id": "tower_b_profile",
+      "label": "Modern Tower Profile",
+      "target_node": "tower_modern",
+      "target_param": "profile_style",
+      "group": "Modern Tower"
+    },
+    {
+      "id": "tower_b_facade",
+      "label": "Modern Facade Style",
+      "target_node": "tower_modern",
+      "target_param": "facade_style",
+      "group": "Modern Tower"
+    },
+    {
+      "id": "park_trees",
+      "label": "Park Tree Count",
+      "target_node": "park_trees",
+      "target_param": "scatter_count",
+      "group": "Parkland"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "terrain_01",
+      "generator": "com.da.landscape.erosion",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "size_x": 160.0,
+        "size_z": 160.0,
+        "resolution": 65,
+        "elevation_scale": 5.5,
+        "erosion_iterations": 2000,
+        "thermal_passes": 2,
+        "generate_water": true,
+        "water_level": 0.6
+      },
+      "ui": {
+        "x": 50.0,
+        "y": 180.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_site"
+      }
+    },
+    {
+      "id": "tower_landmark",
+      "generator": "com.da.building.skyscraper",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 100,
+      "params": {
+        "lot_width": 48.0,
+        "lot_depth": 44.0,
+        "pos_x": 54.0,
+        "pos_z": 78.0,
+        "lot_coverage": 0.58,
+        "podium_floors": 3,
+        "footprint_style": "auto",
+        "total_floors": 52,
+        "floor_height": 3.6,
+        "tier_count": 5,
+        "setback_strength": 0.24,
+        "profile_style": "auto",
+        "mechanical_interval": 16,
+        "facade_style": "auto",
+        "bay_width": 3.8,
+        "crown_style": "auto",
+        "enable_landscaping": true,
+        "include_water_feature": true,
+        "tree_density": 0.55,
+        "enable_terrace_greenery": true
+      },
+      "ui": {
+        "x": 380.0,
+        "y": 60.0,
+        "width": 260.0,
+        "collapsed": false,
+        "group_id": "grp_towers"
+      }
+    },
+    {
+      "id": "tower_modern",
+      "generator": "com.da.building.skyscraper",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 200,
+      "params": {
+        "lot_width": 46.0,
+        "lot_depth": 42.0,
+        "pos_x": 108.0,
+        "pos_z": 82.0,
+        "lot_coverage": 0.54,
+        "podium_floors": 2,
+        "footprint_style": "auto",
+        "total_floors": 38,
+        "floor_height": 3.8,
+        "tier_count": 4,
+        "setback_strength": 0.22,
+        "profile_style": "auto",
+        "mechanical_interval": 14,
+        "facade_style": "auto",
+        "bay_width": 4.2,
+        "crown_style": "auto",
+        "enable_landscaping": true,
+        "include_water_feature": false,
+        "tree_density": 0.65,
+        "enable_terrace_greenery": true
+      },
+      "ui": {
+        "x": 380.0,
+        "y": 320.0,
+        "width": 260.0,
+        "collapsed": false,
+        "group_id": "grp_towers"
+      }
+    },
+    {
+      "id": "park_trees",
+      "generator": "com.da.plant.vegetation",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 300,
+      "params": {
+        "species": "oak",
+        "age": 1.0,
+        "branch_levels": 3,
+        "leaf_density": 1.0,
+        "scatter_count": 42,
+        "min_spacing": 8.0,
+        "min_elevation": 0.9,
+        "max_elevation": 10.0
+      },
+      "ui": {
+        "x": 740.0,
+        "y": 190.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_site"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": { "node": "terrain_01", "port": "heightfield" },
+      "to": { "node": "tower_landmark", "port": "terrain" }
+    },
+    {
+      "id": "e2",
+      "from": { "node": "terrain_01", "port": "heightfield" },
+      "to": { "node": "tower_modern", "port": "terrain" }
+    },
+    {
+      "id": "e3",
+      "from": { "node": "terrain_01", "port": "heightfield" },
+      "to": { "node": "park_trees", "port": "terrain" }
+    },
+    {
+      "id": "e4",
+      "from": { "node": "tower_landmark", "port": "exclusion_mask" },
+      "to": { "node": "park_trees", "port": "exclusion_mask" }
+    },
+    {
+      "id": "e5",
+      "from": { "node": "tower_modern", "port": "exclusion_mask" },
+      "to": { "node": "park_trees", "port": "exclusion_mask" }
+    }
+  ],
+  "outputs": [
+    { "node": "terrain_01", "port": "scene", "layer": "landscape" },
+    { "node": "tower_landmark", "port": "scene", "layer": "buildings" },
+    { "node": "tower_modern", "port": "scene", "layer": "buildings" },
+    { "node": "park_trees", "port": "scene", "layer": "vegetation" }
+  ],
+  "groups": [
+    {
+      "id": "grp_site",
+      "label": "Terrain & Parkland",
+      "color": "#2E7D32",
+      "x": 20,
+      "y": 20,
+      "w": 990,
+      "h": 540
+    },
+    {
+      "id": "grp_towers",
+      "label": "High-Rise Skyline",
+      "color": "#1565C0",
+      "x": 350,
+      "y": 30,
+      "w": 320,
+      "h": 510
+    }
+  ]
+}

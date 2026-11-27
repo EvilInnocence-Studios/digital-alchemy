@@ -74,6 +74,7 @@ pub enum PortType {
     CurveSet,
     MaskSet,
     PointCloud,
+    Graph,
     AssetCatalog,
     FloorplanGraph,
     MaterialMap,
@@ -90,6 +91,7 @@ impl PortType {
             Self::CurveSet => "CurveSet".to_string(),
             Self::MaskSet => "MaskSet".to_string(),
             Self::PointCloud => "PointCloud".to_string(),
+            Self::Graph => "Graph".to_string(),
             Self::AssetCatalog => "AssetCatalog".to_string(),
             Self::FloorplanGraph => "FloorplanGraph".to_string(),
             Self::MaterialMap => "MaterialMap".to_string(),
@@ -106,6 +108,7 @@ impl PortType {
             "CurveSet" => Ok(Self::CurveSet),
             "MaskSet" => Ok(Self::MaskSet),
             "PointCloud" => Ok(Self::PointCloud),
+            "Graph" => Ok(Self::Graph),
             "AssetCatalog" => Ok(Self::AssetCatalog),
             "FloorplanGraph" => Ok(Self::FloorplanGraph),
             "MaterialMap" => Ok(Self::MaterialMap),
@@ -162,7 +165,7 @@ impl JsonSchema for PortType {
         };
         obj.string = Some(Box::new(StringValidation {
             pattern: Some(
-                "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
+                "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|Graph|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
                     .to_string(),
             ),
             ..Default::default()

@@ -13,6 +13,7 @@ members = [
     "plugins/da-gen-building",
     "plugins/da-gen-room",
     "plugins/da-gen-plant",
+    "plugins/da-gen-skyscraper",
 ]
 
 [workspace.package]

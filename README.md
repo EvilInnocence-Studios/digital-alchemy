@@ -1,6 +1,6 @@
 # Digital Alchemy — Procedural 3D Content Generation Framework
 
-Create procedural **landscapes, buildings, furnished rooms, and forests** once, preview them live in 3D, and bring them straight into **Blender, Daz Studio, Poser, Unity**, or any **glTF / OpenUSD** app.
+Create procedural **landscapes, buildings, skyscrapers, furnished rooms, and forests** once, preview them live in 3D, and bring them straight into **Blender, Daz Studio, Poser, Unity**, or any **glTF / OpenUSD** app.
 
 ---
 
@@ -61,6 +61,7 @@ Your web browser will open automatically to **Digital Alchemy** (`http://127.0.0
 | **Modular Building** | Multi-story structures seated onto terrain slopes with gable, hip, or flat roofs, doors, instanced windows, and interior floorplans. |
 | **Room & Interior** | Floorboards, baseboards, ceiling light sockets, and constraint-placed furniture (using your own host asset libraries or proxy meshes). |
 | **Botanical Plant & Forest** | Portable `.wasm` plugin generating branching oak/pine/shrub trees with wind skeletons and forest scattering that avoids buildings and water. |
+| **Skyscraper & Urban Plaza** | Portable `.wasm` plugin turning any 2D lot footprint into a multi-tier high-rise with setback/tapered/cantilevered/bundled/twisted profile transitions, modular instanced facades, crowns, and optional landscaped plazas & sky terraces. |
 
 ---
 

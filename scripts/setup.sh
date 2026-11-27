@@ -20,13 +20,26 @@ fi
 
 echo "[2/4] Building Digital Alchemy engine & plugins..."
 cargo build --release -p da-cli -p da-ffi
-cargo build --release -p da-gen-plant --target wasm32-unknown-unknown
+cargo build --release -p da-gen-plant -p da-gen-skyscraper --target wasm32-unknown-unknown
+
+if [ -f "editor/package.json" ] && command -v npm >/dev/null 2>&1; then
+  echo "[2b/4] Building React/Vite Visual Node Editor bundle..."
+  (
+    cd editor
+    if [ ! -d "node_modules" ]; then
+      npm install --no-audit --no-fund
+    fi
+    npm run build
+  )
+fi
 
 echo "[3/4] Packaging dist/ and host bridges..."
-mkdir -p dist/plugins/plant.dapkg bridges/blender/da_blender/bin bridges/blender/da_blender/plugins/plant.dapkg
+mkdir -p dist/plugins/plant.dapkg dist/plugins/skyscraper.dapkg bridges/blender/da_blender/bin bridges/blender/da_blender/plugins/plant.dapkg bridges/blender/da_blender/plugins/skyscraper.dapkg
 cp target/release/da dist/da
 cp target/wasm32-unknown-unknown/release/da_gen_plant.wasm dist/plugins/plant.dapkg/plugin.wasm
 cp target/wasm32-unknown-unknown/release/da_gen_plant.wasm bridges/blender/da_blender/plugins/plant.dapkg/plugin.wasm
+cp target/wasm32-unknown-unknown/release/da_gen_skyscraper.wasm dist/plugins/skyscraper.dapkg/plugin.wasm
+cp target/wasm32-unknown-unknown/release/da_gen_skyscraper.wasm bridges/blender/da_blender/plugins/skyscraper.dapkg/plugin.wasm
 
 if [ "$(uname)" = "Darwin" ]; then
   LIB="libda_ffi.dylib"

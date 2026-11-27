@@ -333,7 +333,7 @@
     },
     "PortType": {
       "type": "string",
-      "pattern": "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
+      "pattern": "^(SceneIR|Heightfield|Polygon2D|CurveSet|MaskSet|PointCloud|Graph|AssetCatalog|FloorplanGraph|MaterialMap|Capability:.+|Custom:.+)$"
     },
     "RuntimeKind": {
       "type": "string",

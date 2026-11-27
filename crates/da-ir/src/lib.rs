@@ -352,6 +352,102 @@ pub struct PointCloudData {
     pub scales: Vec<[f32; 3]>,
 }
 
+fn default_edge_weight() -> f32 {
+    1.0
+}
+
+/// A vertex in a general-purpose spatial/topological graph (canonical RH Y-Up meters).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GraphVertex {
+    pub position: [f32; 3],
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tags: BTreeMap<String, String>,
+}
+
+/// An undirected or directed edge connecting two vertices in a `GraphData`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GraphEdgeData {
+    pub from: u32,
+    pub to: u32,
+    #[serde(default)]
+    pub directed: bool,
+    #[serde(default = "default_edge_weight")]
+    pub weight: f32,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tags: BTreeMap<String, String>,
+}
+
+/// General-purpose spatial and topological graph exchanged between DAG nodes
+/// (e.g., polygon subdivision edge graphs, street/road networks, river drainage trees,
+/// or parcel/room adjacency graphs).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GraphData {
+    pub id: String,
+    pub vertices: Vec<GraphVertex>,
+    pub edges: Vec<GraphEdgeData>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, String>,
+}
+
+impl GraphData {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            ..Self::default()
+        }
+    }
+
+    pub fn add_vertex(&mut self, position: [f32; 3]) -> u32 {
+        let idx = self.vertices.len() as u32;
+        self.vertices.push(GraphVertex {
+            position,
+            tags: BTreeMap::new(),
+        });
+        idx
+    }
+
+    pub fn add_edge(&mut self, from: u32, to: u32, directed: bool) -> usize {
+        let idx = self.edges.len();
+        self.edges.push(GraphEdgeData {
+            from,
+            to,
+            directed,
+            weight: 1.0,
+            tags: BTreeMap::new(),
+        });
+        idx
+    }
+
+    pub fn aabb(&self) -> Aabb3 {
+        let mut bb = Aabb3::EMPTY;
+        for v in &self.vertices {
+            bb.expand_point(v.position);
+        }
+        bb
+    }
+
+    pub fn validate(&self) -> Result<(), IrError> {
+        let len = self.vertices.len();
+        for edge in &self.edges {
+            if (edge.from as usize) >= len {
+                return Err(IrError::InvalidIndex {
+                    kind: "graph.edge.from",
+                    index: edge.from as usize,
+                    len,
+                });
+            }
+            if (edge.to as usize) >= len {
+                return Err(IrError::InvalidIndex {
+                    kind: "graph.edge.to",
+                    index: edge.to as usize,
+                    len,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum InstancePrototype {
@@ -815,5 +911,27 @@ fn expand_transformed_aabb(dst: &mut Aabb3, bb: &Aabb3, m: Mat4) {
                 dst.expand_point(p.to_array());
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn graph_data_validates_bounds_and_invalid_edges() {
+        let mut g = GraphData::new("subdivision_edges");
+        let v0 = g.add_vertex([0.0, 0.0, 0.0]);
+        let v1 = g.add_vertex([10.0, 2.0, 4.0]);
+        let e = g.add_edge(v0, v1, false);
+        g.edges[e].tags.insert("role".to_string(), "interior".to_string());
+
+        g.validate().unwrap();
+        let bb = g.aabb();
+        assert_eq!(bb.min, [0.0, 0.0, 0.0]);
+        assert_eq!(bb.max, [10.0, 2.0, 4.0]);
+
+        g.add_edge(v0, 99, true);
+        assert!(g.validate().is_err());
     }
 }
