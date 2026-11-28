@@ -5,7 +5,10 @@
 
 use std::collections::BTreeMap;
 
-use da_ir::{CurveSetData, FloorplanGraphData, GraphData, HeightfieldData, PointCloudData, SceneIr};
+use da_ir::{
+    CurveSetData, FloorplanGraphData, GraphData, HeightfieldData, PointCloudData, Polygon2DData,
+    SceneIr, SubdivisionAlgorithmData,
+};
 use da_schema::{AssetCatalog, GeneratorManifest, ParamValue};
 use da_stdlib::SeedStream;
 use serde::{Deserialize, Serialize};
@@ -16,13 +19,25 @@ use serde::{Deserialize, Serialize};
 pub enum WirePortData {
     SceneIr(SceneIr),
     Heightfield(HeightfieldData),
-    Polygon2D(Vec<[f32; 2]>),
+    Polygon2D(Polygon2DData),
     CurveSet(CurveSetData),
     PointCloud(PointCloudData),
     Graph(GraphData),
+    TagList(Vec<String>),
+    SubdivisionAlgorithm(SubdivisionAlgorithmData),
     AssetCatalog(AssetCatalog),
     FloorplanGraph(FloorplanGraphData),
-    Custom { mime: String, bytes: Vec<u8> },
+    Param {
+        value: ParamValue,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tags: Vec<String>,
+    },
+    Custom {
+        mime: String,
+        bytes: Vec<u8>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tags: Vec<String>,
+    },
 }
 
 /// Request envelope serialized by `da-core` and passed into a WASM plugin's `da_generate`.

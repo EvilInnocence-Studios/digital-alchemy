@@ -13,6 +13,7 @@ da-core.workspace = true
 da-gen-building.workspace = true
 da-gen-landscape.workspace = true
 da-gen-room.workspace = true
+da-gen-util.workspace = true
 da-ir.workspace = true
 da-schema.workspace = true
 serde.workspace = true

@@ -45,7 +45,7 @@ impl WasmGenerator for SkyscraperGenerator {
             id: "com.da.building.skyscraper".to_string(),
             version: "0.1.0".to_string(),
             name: "Skyscraper & Urban Plaza Generator (WASM)".to_string(),
-            category: "Architecture".to_string(),
+            category: "Architecture/Buildings".to_string(),
             description: Some(
                 "Generates a multi-profile high-rise tower from a lot footprint with instanced facades, setbacks/morphs, crown/spire, and optional lot landscaping."
                     .to_string(),
@@ -64,6 +64,13 @@ impl WasmGenerator for SkyscraperGenerator {
                     description: Some(
                         "Optional 2D city lot boundary polygon in canonical XZ meters".to_string(),
                     ),
+                    default_param: None,
+                    fallback_params: vec![
+                        "pos_x".to_string(),
+                        "pos_z".to_string(),
+                        "lot_width".to_string(),
+                        "lot_depth".to_string(),
+                    ],
                 },
                 InputPortSpec {
                     name: "terrain".to_string(),
@@ -74,6 +81,8 @@ impl WasmGenerator for SkyscraperGenerator {
                         "Optional terrain heightfield for plaza seating and retaining foundation skirt"
                             .to_string(),
                     ),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
                 InputPortSpec {
                     name: "asset_catalog".to_string(),
@@ -84,6 +93,8 @@ impl WasmGenerator for SkyscraperGenerator {
                         "Optional host AssetCatalog for native plaza benches, planters, and urban props"
                             .to_string(),
                     ),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
             ],
             outputs: vec![
@@ -122,9 +133,12 @@ impl WasmGenerator for SkyscraperGenerator {
                     &["auto", "lot_inset", "rectangle", "chamfered", "l_shape", "cruciform"],
                     "Footprint & Podium",
                     None,
-                ),
-                param_float("lot_coverage", "Lot Coverage", 0.68, 0.35, 0.95, 0.05, None, "Footprint & Podium", None),
-                param_int("podium_floors", "Podium Floors", 3, 0, 8, "Footprint & Podium", None),
+                )
+                .as_advanced(),
+                param_float("lot_coverage", "Lot Coverage", 0.68, 0.35, 0.95, 0.05, None, "Footprint & Podium", None)
+                    .as_advanced(),
+                param_int("podium_floors", "Podium Floors", 3, 0, 8, "Footprint & Podium", None)
+                    .as_advanced(),
                 param_float(
                     "lobby_height",
                     "Lobby Floor Height",
@@ -142,10 +156,12 @@ impl WasmGenerator for SkyscraperGenerator {
                         gt: Some(0.0),
                         lt: None,
                     }),
-                ),
+                )
+                .as_advanced(),
                 // --- Tower Profile & Tiers ---
                 param_int("total_floors", "Total Floors", 36, 8, 120, "Tower Profile", None),
-                param_float("floor_height", "Typical Floor Height", 3.6, 2.8, 5.5, 0.1, Some("meters"), "Tower Profile", None),
+                param_float("floor_height", "Typical Floor Height", 3.6, 2.8, 5.5, 0.1, Some("meters"), "Tower Profile", None)
+                    .as_advanced(),
                 param_enum(
                     "profile_style",
                     "Profile Style",
@@ -162,8 +178,10 @@ impl WasmGenerator for SkyscraperGenerator {
                     "Tower Profile",
                     None,
                 ),
-                param_int("tier_count", "Profile Changes (Tiers)", 4, 2, 6, "Tower Profile", None),
-                param_float("setback_strength", "Setback / Morph Strength", 0.22, 0.05, 0.45, 0.02, None, "Tower Profile", None),
+                param_int("tier_count", "Profile Changes (Tiers)", 4, 2, 6, "Tower Profile", None)
+                    .as_advanced(),
+                param_float("setback_strength", "Setback / Morph Strength", 0.22, 0.05, 0.45, 0.02, None, "Tower Profile", None)
+                    .as_advanced(),
                 param_float(
                     "twist_total_deg",
                     "Total Twist Angle",
@@ -185,8 +203,10 @@ impl WasmGenerator for SkyscraperGenerator {
                         gt: None,
                         lt: None,
                     }),
-                ),
-                param_int("mechanical_interval", "Mechanical Band Interval", 16, 0, 40, "Tower Profile", None),
+                )
+                .as_advanced(),
+                param_int("mechanical_interval", "Mechanical Band Interval", 16, 0, 40, "Tower Profile", None)
+                    .as_advanced(),
                 // --- Facade & Crown ---
                 param_enum(
                     "facade_style",
@@ -196,7 +216,8 @@ impl WasmGenerator for SkyscraperGenerator {
                     "Facade & Crown",
                     None,
                 ),
-                param_float("bay_width", "Facade Bay Width", 2.8, 1.8, 6.0, 0.2, Some("meters"), "Facade & Crown", None),
+                param_float("bay_width", "Facade Bay Width", 2.8, 1.8, 6.0, 0.2, Some("meters"), "Facade & Crown", None)
+                    .as_advanced(),
                 param_enum(
                     "crown_style",
                     "Crown Style",
@@ -225,16 +246,19 @@ impl WasmGenerator for SkyscraperGenerator {
                         gt: None,
                         lt: None,
                     }),
-                ),
+                )
+                .as_advanced(),
                 // --- Landscaping & Plaza ---
-                param_bool("enable_landscaping", "Enable Lot Landscaping", true, "Landscaping & Plaza", None),
+                param_bool("enable_landscaping", "Enable Lot Landscaping", true, "Landscaping & Plaza", None)
+                    .as_advanced(),
                 param_bool(
                     "include_water_feature",
                     "Include Reflecting Pool",
                     true,
                     "Landscaping & Plaza",
                     Some(bool_true("enable_landscaping")),
-                ),
+                )
+                .as_advanced(),
                 param_float(
                     "tree_density",
                     "Plaza Tree Density",
@@ -245,18 +269,20 @@ impl WasmGenerator for SkyscraperGenerator {
                     None,
                     "Landscaping & Plaza",
                     Some(bool_true("enable_landscaping")),
-                ),
+                )
+                .as_advanced(),
                 param_bool(
                     "enable_terrace_greenery",
                     "Setback Sky-Terrace Greenery",
                     true,
                     "Landscaping & Plaza",
                     Some(bool_true("enable_landscaping")),
-                ),
+                )
+                .as_advanced(),
                 // --- Materials ---
-                param_mat("glass_material", "Glass Material Slot", "skyscraper_glass_curtain"),
-                param_mat("structure_material", "Structure Material Slot", "skyscraper_stone_cladding"),
-                param_mat("metal_material", "Metal Trim Material Slot", "skyscraper_dark_aluminum"),
+                param_mat("glass_material", "Glass Material Slot", "skyscraper_glass_curtain").as_advanced(),
+                param_mat("structure_material", "Structure Material Slot", "skyscraper_stone_cladding").as_advanced(),
+                param_mat("metal_material", "Metal Trim Material Slot", "skyscraper_dark_aluminum").as_advanced(),
             ],
         }
     }
@@ -555,6 +581,7 @@ impl WasmGenerator for SkyscraperGenerator {
             id: format!("{}_floorplan", ctx.node_id),
             world_origin: [0.0, site_y, 0.0],
             rooms: vec![lobby_room],
+            tags: Vec::new(),
         };
 
         ctx.report_progress(1.0, "Skyscraper complete");
@@ -563,11 +590,11 @@ impl WasmGenerator for SkyscraperGenerator {
         outputs.insert("scene".to_string(), vec![WirePortData::SceneIr(scene)]);
         outputs.insert(
             "building_footprint".to_string(),
-            vec![WirePortData::Polygon2D(building_poly)],
+            vec![WirePortData::Polygon2D(da_ir::Polygon2DData::new(building_poly))],
         );
         outputs.insert(
             "exclusion_mask".to_string(),
-            vec![WirePortData::Polygon2D(lot_poly)],
+            vec![WirePortData::Polygon2D(da_ir::Polygon2DData::new(lot_poly))],
         );
         outputs.insert(
             "floorplan".to_string(),
@@ -614,6 +641,7 @@ fn param_float(
         hint: Some("slider".to_string()),
         description: None,
         visible_when,
+        advanced: false,
     }
 }
 
@@ -640,6 +668,7 @@ fn param_int(
         hint: None,
         description: None,
         visible_when,
+        advanced: false,
     }
 }
 
@@ -664,6 +693,7 @@ fn param_bool(
         hint: None,
         description: None,
         visible_when,
+        advanced: false,
     }
 }
 
@@ -689,6 +719,7 @@ fn param_enum(
         hint: None,
         description: None,
         visible_when,
+        advanced: false,
     }
 }
 
@@ -707,6 +738,7 @@ fn param_mat(id: &str, label: &str, default: &str) -> ParamSpec {
         hint: None,
         description: None,
         visible_when: None,
+        advanced: false,
     }
 }
 
@@ -756,7 +788,7 @@ mod tests {
         let mut inputs = BTreeMap::new();
         inputs.insert(
             "lot_footprint".to_string(),
-            vec![WirePortData::Polygon2D(custom_lot)],
+            vec![WirePortData::Polygon2D(da_ir::Polygon2DData::new(custom_lot))],
         );
 
         for style in [

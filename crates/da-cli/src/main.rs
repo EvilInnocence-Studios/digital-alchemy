@@ -123,6 +123,9 @@ fn main() -> Result<()> {
     engine.registry_mut().register(Arc::new(LandscapeGenerator));
     engine.registry_mut().register(Arc::new(BuildingGenerator));
     engine.registry_mut().register(Arc::new(RoomGenerator));
+    for g in da_gen_util::utility_generators() {
+        engine.registry_mut().register(g);
+    }
     let resolved_plugin_dir = cli.plugin_dir.clone().or_else(auto_discover_plugin_dir);
     if let Some(dir) = &resolved_plugin_dir {
         let count = engine

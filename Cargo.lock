@@ -364,6 +364,7 @@ dependencies = [
  "da-gen-building",
  "da-gen-landscape",
  "da-gen-room",
+ "da-gen-util",
  "da-ir",
  "da-schema",
  "serde_json",
@@ -397,6 +398,7 @@ dependencies = [
  "da-gen-building",
  "da-gen-landscape",
  "da-gen-room",
+ "da-gen-util",
  "da-ir",
  "da-schema",
  "serde",
@@ -412,6 +414,7 @@ dependencies = [
  "da-gen-building",
  "da-gen-landscape",
  "da-gen-room",
+ "da-gen-util",
  "da-ir",
  "da-schema",
  "serde",
@@ -470,6 +473,18 @@ version = "0.1.0"
 dependencies = [
  "da-ir",
  "da-plugin-sdk",
+ "da-schema",
+ "da-stdlib",
+ "glam",
+ "rand",
+]
+
+[[package]]
+name = "da-gen-util"
+version = "0.1.0"
+dependencies = [
+ "da-core",
+ "da-ir",
  "da-schema",
  "da-stdlib",
  "glam",

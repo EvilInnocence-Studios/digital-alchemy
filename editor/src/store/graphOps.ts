@@ -5,7 +5,11 @@ import type {
   ParamValue,
   VisibleWhen,
 } from "../types/schema";
-import { isNodePortSource } from "../types/schema";
+import {
+  isNodePortSource,
+  portsCompatible,
+  resolveInputPortSpec,
+} from "../types/schema";
 
 export function evalVisibleWhen(
   vw: VisibleWhen | null | undefined,
@@ -26,7 +30,8 @@ export function generateUniqueNodeId(
   graph: GraphDocument,
   category: string,
 ): string {
-  const prefix = category.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "node";
+  const leaf = category.split("/").filter(Boolean).pop() ?? category;
+  const prefix = leaf.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "node";
   let idx = graph.nodes.length + 1;
   while (graph.nodes.some((n) => n.id === `${prefix}_${idx}`)) {
     idx += 1;
@@ -81,9 +86,13 @@ export function deleteNodesFromGraph(
   });
   next.outputs = (next.outputs ?? []).filter((o) => !idsToDelete.has(o.node));
   if (next.exposed_parameters) {
-    next.exposed_parameters = next.exposed_parameters.filter(
-      (ep) => !idsToDelete.has(ep.target_node),
-    );
+    next.exposed_parameters = next.exposed_parameters.filter((ep) => {
+      if (idsToDelete.has(ep.target_node)) return false;
+      for (const delId of idsToDelete) {
+        if (ep.target_node.startsWith(`${delId}__`)) return false;
+      }
+      return true;
+    });
   }
   return next;
 }
@@ -107,10 +116,8 @@ export function connectPortsInGraph(
   const srcSpec = plugins[srcNode.generator]?.outputs?.find(
     (o) => o.name === sourcePort,
   );
-  const dstSpec = plugins[dstNode.generator]?.inputs?.find(
-    (i) => i.name === targetPort,
-  );
-  if (srcSpec && dstSpec && srcSpec.type !== dstSpec.type) {
+  const dstSpec = resolveInputPortSpec(plugins[dstNode.generator], targetPort);
+  if (srcSpec && dstSpec && !portsCompatible(srcSpec.type, dstSpec.type)) {
     return {
       graph,
       changed: false,

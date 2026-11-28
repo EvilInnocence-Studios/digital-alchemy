@@ -40,7 +40,7 @@ impl Generator for CanonicalFixtureGenerator {
             id: "com.da.test.canonical_fixture".to_string(),
             version: "0.1.0".to_string(),
             name: "Canonical Orientation Fixture".to_string(),
-            category: "Testing".to_string(),
+            category: "Testing/Fixtures".to_string(),
             description: Some(
                 "Asymmetric coordinate, scale, winding, SubD, and instancing verification fixture."
                     .to_string(),
@@ -71,6 +71,7 @@ impl Generator for CanonicalFixtureGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "instance_count".to_string(),
@@ -86,6 +87,7 @@ impl Generator for CanonicalFixtureGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
             ],
         }
@@ -263,7 +265,7 @@ impl Generator for HeightfieldDemoGenerator {
             id: "com.da.test.heightfield_demo".to_string(),
             version: "0.1.0".to_string(),
             name: "Heightfield Demo Generator".to_string(),
-            category: "Landscape".to_string(),
+            category: "Testing/Fixtures".to_string(),
             description: Some("Generates a deterministic FBM heightfield and quad terrain mesh.".to_string()),
             runtime: RuntimeSpec::default(),
             capabilities: vec![],
@@ -295,6 +297,7 @@ impl Generator for HeightfieldDemoGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "resolution".to_string(),
@@ -310,6 +313,7 @@ impl Generator for HeightfieldDemoGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "amplitude".to_string(),
@@ -325,6 +329,7 @@ impl Generator for HeightfieldDemoGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
             ],
         }
@@ -372,6 +377,7 @@ impl Generator for HeightfieldDemoGenerator {
             origin: [0.0, 0.0, 0.0],
             heights,
             masks: BTreeMap::new(),
+            tags: Vec::new(),
         });
 
         let mut scene = SceneIr::new();
@@ -421,7 +427,7 @@ impl Generator for BoxScatterGenerator {
             id: "com.da.test.box_scatter".to_string(),
             version: "0.1.0".to_string(),
             name: "Terrain Box Scatter".to_string(),
-            category: "Scatter".to_string(),
+            category: "Testing/Fixtures".to_string(),
             description: Some("Scatters instanced crate boxes seated on an optional heightfield.".to_string()),
             runtime: RuntimeSpec::default(),
             capabilities: vec![],
@@ -431,6 +437,8 @@ impl Generator for BoxScatterGenerator {
                 required: false,
                 cardinality: PortCardinality::Single,
                 description: Some("Optional heightfield to seat instances onto".to_string()),
+                default_param: None,
+                fallback_params: vec![],
             }],
             outputs: vec![OutputPortSpec {
                 name: "scene".to_string(),
@@ -452,6 +460,7 @@ impl Generator for BoxScatterGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "box_size".to_string(),
@@ -467,6 +476,7 @@ impl Generator for BoxScatterGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
             ],
         }

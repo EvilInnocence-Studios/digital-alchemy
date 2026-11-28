@@ -30,7 +30,7 @@ impl Generator for BuildingGenerator {
             id: "com.da.building.modular".to_string(),
             version: "0.1.0".to_string(),
             name: "Modular Building Generator".to_string(),
-            category: "Architecture".to_string(),
+            category: "Architecture/Buildings".to_string(),
             description: Some(
                 "Generates a terrain-adapted modular building shell with gable/hip/flat roofs and instanced windows."
                     .to_string(),
@@ -47,6 +47,8 @@ impl Generator for BuildingGenerator {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: Some("Optional heightfield used to seat the foundation skirt".to_string()),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
                 InputPortSpec {
                     name: "footprint".to_string(),
@@ -54,6 +56,13 @@ impl Generator for BuildingGenerator {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: Some("Optional 2D footprint polygon overriding width/depth".to_string()),
+                    default_param: None,
+                    fallback_params: vec![
+                        "pos_x".to_string(),
+                        "pos_z".to_string(),
+                        "width".to_string(),
+                        "depth".to_string(),
+                    ],
                 },
             ],
             outputs: vec![
@@ -88,6 +97,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "pos_z".to_string(),
@@ -103,6 +113,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "width".to_string(),
@@ -118,6 +129,7 @@ impl Generator for BuildingGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "depth".to_string(),
@@ -133,6 +145,7 @@ impl Generator for BuildingGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "floors".to_string(),
@@ -148,6 +161,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "floor_height".to_string(),
@@ -163,6 +177,7 @@ impl Generator for BuildingGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "roof_style".to_string(),
@@ -178,6 +193,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "roof_pitch_deg".to_string(),
@@ -200,6 +216,7 @@ impl Generator for BuildingGenerator {
                         gt: None,
                         lt: None,
                     }),
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "roof_overhang".to_string(),
@@ -215,6 +232,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "window_spacing".to_string(),
@@ -230,6 +248,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "wall_material".to_string(),
@@ -245,6 +264,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "roof_material".to_string(),
@@ -260,6 +280,7 @@ impl Generator for BuildingGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
             ],
         }
@@ -606,16 +627,17 @@ impl Generator for BuildingGenerator {
             id: format!("{}_floorplan", ctx.node_id),
             world_origin: [site_x, ground_y, site_z],
             rooms,
+            tags: Vec::new(),
         });
 
         // Emit world-space exclusion polygon (footprint + 1m clearance margin).
         let margin = 1.0f32;
-        let exclusion = Arc::new(vec![
+        let exclusion = Arc::new(da_ir::Polygon2DData::new(vec![
             [site_x - hw - margin, site_z - hd - margin],
             [site_x + hw + margin, site_z - hd - margin],
             [site_x + hw + margin, site_z + hd + margin],
             [site_x - hw - margin, site_z + hd + margin],
-        ]);
+        ]));
 
         let mut out = PortMap::new();
         out.insert_single("scene", PortData::SceneIr(Arc::new(scene)));
@@ -805,6 +827,7 @@ mod tests {
             origin: [-50.0, 0.0, -50.0],
             heights: vec![5.0, 9.0, 5.0, 9.0],
             masks: BTreeMap::new(),
+            tags: Vec::new(),
         });
         let mut inputs = PortMap::new();
         inputs.insert_single("terrain", PortData::Heightfield(hf));

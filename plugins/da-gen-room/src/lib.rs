@@ -31,7 +31,7 @@ impl Generator for RoomGenerator {
             id: "com.da.room.interior".to_string(),
             version: "0.1.0".to_string(),
             name: "Room & Interior Generator".to_string(),
-            category: "Interiors".to_string(),
+            category: "Architecture/Interiors".to_string(),
             description: Some(
                 "Populates interior rooms with flooring, baseboards, light sockets, and AssetCatalog-aware furniture."
                     .to_string(),
@@ -48,6 +48,8 @@ impl Generator for RoomGenerator {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: Some("Optional building floorplan rooms & portals".to_string()),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
                 InputPortSpec {
                     name: "asset_catalog".to_string(),
@@ -55,6 +57,8 @@ impl Generator for RoomGenerator {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: Some("Optional host native furniture catalog for kitbash placement".to_string()),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
             ],
             outputs: vec![OutputPortSpec {
@@ -83,6 +87,7 @@ impl Generator for RoomGenerator {
                     hint: None,
                     description: Some("Use 'auto' to honor room types from incoming FloorplanGraph".to_string()),
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "furniture_density".to_string(),
@@ -98,6 +103,7 @@ impl Generator for RoomGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "clutter_density".to_string(),
@@ -113,6 +119,7 @@ impl Generator for RoomGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "floor_material".to_string(),
@@ -128,6 +135,7 @@ impl Generator for RoomGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
             ],
         }
@@ -184,6 +192,7 @@ impl Generator for RoomGenerator {
                         kind: PortalKind::Door,
                     }],
                 }],
+                tags: Vec::new(),
             },
         };
 
@@ -445,6 +454,7 @@ mod tests {
                 forward_axis: None,
                 metadata: BTreeMap::new(),
             }],
+            tags: Vec::new(),
         });
 
         let mut inputs = PortMap::new();

@@ -4,10 +4,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use lru::LruCache;
-use da_ir::SceneIr;
+use da_ir::{SceneIr, SubdivisionAlgorithmData, SubdivisionAlgorithmSpec};
 use da_schema::{
-    EdgeSource, GeneratorManifest, GraphDocument, GraphNode, ParamValue, Severity,
-    ValidationDiagnostic, validate_graph,
+    EdgeSource, GeneratorManifest, GraphDocument, GraphNode, ParamType, ParamValue, PortType,
+    Severity, ValidationDiagnostic, validate_graph,
 };
 use da_stdlib::SeedStream;
 use rayon::prelude::*;
@@ -229,16 +229,44 @@ impl DaEngine {
                     }
                     match &edge.from {
                         EdgeSource::NodePort(src) => {
-                            if let Some(src_map) = node_outputs.get(&src.node)
-                                && let Some(payload) = src_map.get_single(&src.port)
-                            {
-                                inputs.push(edge.to.port.clone(), payload.clone());
+                            if let Some(src_map) = node_outputs.get(&src.node) {
+                                for payload in src_map.get_all(&src.port) {
+                                    inputs.push(edge.to.port.clone(), payload.clone());
+                                }
                             }
                         }
                         EdgeSource::HostBinding { host_binding } => {
                             if let Some(payload) = host_inputs.get(host_binding) {
                                 inputs.push(edge.to.port.clone(), payload.clone());
                             }
+                        }
+                    }
+                }
+
+                // ComfyUI-style wired parameter injection: any edge connected to a parameter input
+                // overrides `resolved_params[param.id]` seamlessly for both native and WASM plugins.
+                for pspec in &manifest.parameters {
+                    if let Some(wired) = inputs.get_single(&pspec.id)
+                        && let Some(coerced) = coerce_port_to_param(wired, pspec.param_type)
+                    {
+                        resolved_params.insert(pspec.id.clone(), coerced);
+                    }
+                }
+
+                // ComfyUI-style missing-input default synthesis: any explicit input port with a
+                // `default_param` and no incoming edge synthesizes its typed `PortData` from the
+                // node's inline default value.
+                for ispec in &manifest.inputs {
+                    if inputs.get_all(&ispec.name).is_empty()
+                        && let Some(dp) = &ispec.default_param
+                    {
+                        let raw_val = node
+                            .params
+                            .get(&dp.id)
+                            .or_else(|| node.params.get(&ispec.name))
+                            .unwrap_or(&dp.default);
+                        if let Some(synth) = synthesize_default_input(&ispec.port_type, raw_val) {
+                            inputs.insert_single(ispec.name.clone(), synth);
                         }
                     }
                 }
@@ -379,10 +407,12 @@ impl DaEngine {
         let mut final_scene = SceneIr::new();
         if !graph.outputs.is_empty() {
             for output in &graph.outputs {
-                if let Some(port_map) = node_outputs.get(&output.node)
-                    && let Some(scene) = port_map.get_scene(&output.port)
-                {
-                    final_scene.merge(scene, output.layer.as_deref());
+                if let Some(port_map) = node_outputs.get(&output.node) {
+                    for item in port_map.get_all(&output.port) {
+                        if let PortData::SceneIr(scene) = item {
+                            final_scene.merge(scene, output.layer.as_deref());
+                        }
+                    }
                 }
             }
         } else {
@@ -484,6 +514,93 @@ fn compute_node_cache_key(
         }
     }
     *hasher.finalize().as_bytes()
+}
+
+fn coerce_port_to_param(data: &PortData, expected: ParamType) -> Option<ParamValue> {
+    match data {
+        PortData::Param { value, .. } => match (expected, value) {
+            (ParamType::Float, ParamValue::Int(i)) => Some(ParamValue::Float(*i as f64)),
+            (ParamType::Int | ParamType::Seed, ParamValue::Float(f)) => {
+                Some(ParamValue::Int(f.round() as i64))
+            }
+            _ => Some(value.clone()),
+        },
+        PortData::TagList(tags) => match expected {
+            ParamType::String | ParamType::Enum | ParamType::MaterialRef => {
+                Some(ParamValue::String(tags.join(", ")))
+            }
+            ParamType::AssetQuery => Some(ParamValue::AssetQuery(da_schema::AssetQueryValue {
+                tags: (**tags).clone(),
+                style: None,
+            })),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn synthesize_default_input(port_type: &PortType, value: &ParamValue) -> Option<PortData> {
+    match port_type {
+        PortType::Bool
+        | PortType::Int
+        | PortType::Float
+        | PortType::String
+        | PortType::Vec2
+        | PortType::Vec3
+        | PortType::ColorRgba => Some(PortData::param(value.clone())),
+        PortType::TagList => {
+            let tags: Vec<String> = match value {
+                ParamValue::String(csv) => csv
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect(),
+                ParamValue::AssetQuery(aq) => aq.tags.clone(),
+                _ => Vec::new(),
+            };
+            Some(PortData::TagList(Arc::new(tags)))
+        }
+        PortType::SubdivisionAlgorithm => {
+            let kind = value.as_str().unwrap_or("bsp");
+            let spec = match kind {
+                "grid" => SubdivisionAlgorithmSpec::Grid {
+                    mode: "count".to_string(),
+                    rows: 2,
+                    cols: 2,
+                    target_width: 36.0,
+                    target_depth: 36.0,
+                    jitter: 0.12,
+                    merge_chance: 0.0,
+                },
+                "perimeter" => SubdivisionAlgorithmSpec::Perimeter {
+                    lot_width_min: 22.0,
+                    lot_width_max: 38.0,
+                    lot_depth: 22.0,
+                    emit_courtyard: true,
+                    courtyard_inset: 2.0,
+                },
+                "voronoi" => SubdivisionAlgorithmSpec::Voronoi {
+                    cell_count: 6,
+                    lloyd_relaxation: 2,
+                },
+                _ => SubdivisionAlgorithmSpec::Bsp {
+                    min_width: 22.0,
+                    min_area: 500.0,
+                    max_depth: 3,
+                    split_ratio_min: 0.35,
+                    split_ratio_max: 0.65,
+                    prefer_longest_axis: true,
+                },
+            };
+            Some(PortData::SubdivisionAlgorithm(Arc::new(
+                SubdivisionAlgorithmData {
+                    spec,
+                    tags: vec![kind.to_string()],
+                },
+            )))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]

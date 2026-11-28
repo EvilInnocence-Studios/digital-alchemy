@@ -59,8 +59,10 @@ Digital Alchemy gives you a three-panel visual workspace right in your browser�
 ### Wiring & Navigating the Node Canvas
 - **Pan the Canvas:** Left-click and drag anywhere on the empty canvas background.
 - **Zoom the Canvas:** Scroll the mouse wheel (zooms toward your cursor; click **Reset View** in the bottom-left to recenter at 100%).
-- **Add a Node:** Drag any generator card from the **Registered Plugins** sidebar on the left and drop it anywhere on the canvas.
-- **Select / Multi-Select Nodes:** Click a node to select it, **`Ctrl+click`** (`Cmd+click` on macOS) to toggle additional nodes in the selection, or click empty canvas space (without dragging) to deselect all nodes.
+- **Add a Node:** Browse or search the collapsible folder hierarchy (`Architecture/Buildings`, `Architecture/Interiors`, `Environment/Landscape`, `Environment/Vegetation`, `Subgraphs`, `Testing/Fixtures`) in the **Nodes** sidebar on the left, then drag any card onto the canvas.
+- **Select / Multi-Select Nodes:** Click a node to select it, **`Ctrl+click`** (`Cmd+click` on macOS) to toggle additional nodes, **`Shift+drag`** to box-select, or click empty canvas space (without dragging) to deselect all nodes.
+- **Create & Edit Subgraphs (ComfyUI-Style):** Select one or more nodes and press **`Ctrl+G`** (or click **Convert to Subgraph** in the Inspector) to collapse them into a reusable Subgraph node with automatic boundary input/output ports. Double-click any Subgraph node (or click **↳ Edit**) to step inside using the top breadcrumb bar, drag wires to **`+ Expose Input`** / **`+ Expose Output`** to promote new ports, drag additional copies from the **`Subgraphs`** folder in the sidebar, or click **Unpack Subgraph** to expand it back into the parent graph.
+- **Undo / Redo:** Press **`Ctrl+Z`** / **`Ctrl+Y`** (or use the toolbar buttons) to step cleanly through edits.
 - **Move Nodes:** Drag a node's title bar anywhere on the canvas (when multiple nodes are selected, dragging any of them moves the entire group together).
 - **Delete Selected Nodes:** Press the **`Delete`** key to remove all selected nodes and their connected wires.
 - **Connect a Wire:** Drag directly from any port dot (either output → input or input → output) and drop onto a matching highlighted port (compatible ports glow and magnetically snap as you approach; click-then-click wiring is also supported):

@@ -12,6 +12,7 @@ export function App() {
   const previewFullscreen = useEditorStore((s) => s.previewFullscreen);
   const setPreviewFullscreen = useEditorStore((s) => s.setPreviewFullscreen);
   const deleteSelectedNodes = useEditorStore((s) => s.deleteSelectedNodes);
+  const createSubgraphFromSelected = useEditorStore((s) => s.createSubgraphFromSelected);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
 
@@ -46,6 +47,17 @@ export function App() {
         return;
       }
 
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "g") {
+        if (
+          !useEditorStore.getState().previewFullscreen &&
+          useEditorStore.getState().selectedNodeIds.length > 0
+        ) {
+          ev.preventDefault();
+          createSubgraphFromSelected();
+        }
+        return;
+      }
+
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
         ev.preventDefault();
         if (ev.shiftKey) redo();
@@ -59,7 +71,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [deleteSelectedNodes, setPreviewFullscreen, undo, redo]);
+  }, [createSubgraphFromSelected, deleteSelectedNodes, setPreviewFullscreen, undo, redo]);
 
   return (
     <div className={`app${previewFullscreen ? " preview-fullscreen" : ""}`}>

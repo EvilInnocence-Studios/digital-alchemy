@@ -16,6 +16,8 @@ pub struct AssetCatalog {
     pub host: String,
     #[serde(default)]
     pub assets: Vec<AssetCatalogEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 fn default_catalog_version() -> String {
@@ -28,6 +30,7 @@ impl Default for AssetCatalog {
             schema_version: default_catalog_version(),
             host: String::new(),
             assets: Vec::new(),
+            tags: Vec::new(),
         }
     }
 }

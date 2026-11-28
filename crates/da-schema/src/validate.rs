@@ -175,11 +175,9 @@ pub fn validate_graph(
                 _ => {}
             }
 
-            // Parameter validation.
-            let spec_map: BTreeMap<&str, &ParamSpec> =
-                m.parameters.iter().map(|p| (p.id.as_str(), p)).collect();
+            // Parameter validation (checks both manifest parameters and inline input default_params).
             for (param_id, val) in &node.params {
-                match spec_map.get(param_id.as_str()) {
+                match m.resolve_param_spec(param_id.as_str()) {
                     None => {
                         diags.push(ValidationDiagnostic::warning(
                             "W_UNKNOWN_PARAM",
@@ -271,7 +269,7 @@ pub fn validate_graph(
             },
         };
 
-        // Resolve destination input port.
+        // Resolve destination input port (explicit inputs OR ComfyUI-style parameter inputs).
         let dst_spec = match node_map.get(edge.to.node.as_str()) {
             None => {
                 diags.push(ValidationDiagnostic::error(
@@ -283,27 +281,25 @@ pub fn validate_graph(
                 None
             }
             Some((_, None)) => None,
-            Some((_, Some(manifest))) => {
-                match manifest.inputs.iter().find(|p| p.name == edge.to.port) {
-                    Some(in_spec) => Some(in_spec),
-                    None => {
-                        diags.push(ValidationDiagnostic::error(
-                            "E_UNKNOWN_INPUT_PORT",
-                            Some(edge.to.node.clone()),
-                            Some(edge.id.clone()),
-                            format!(
-                                "Node '{}' (generator '{}') has no input port '{}'",
-                                edge.to.node, manifest.id, edge.to.port
-                            ),
-                        ));
-                        None
-                    }
+            Some((_, Some(manifest))) => match manifest.resolve_input_port(&edge.to.port) {
+                Some(in_spec) => Some(in_spec),
+                None => {
+                    diags.push(ValidationDiagnostic::error(
+                        "E_UNKNOWN_INPUT_PORT",
+                        Some(edge.to.node.clone()),
+                        Some(edge.id.clone()),
+                        format!(
+                            "Node '{}' (generator '{}') has no input port '{}'",
+                            edge.to.node, manifest.id, edge.to.port
+                        ),
+                    ));
+                    None
                 }
-            }
+            },
         };
 
-        if let (Some(st), Some(ds)) = (src_type, dst_spec) {
-            if st != ds.port_type {
+        if let (Some(st), Some(ds)) = (src_type, dst_spec.as_ref()) {
+            if !st.is_compatible_with(&ds.port_type) {
                 diags.push(ValidationDiagnostic::error(
                     "E_PORT_TYPE_MISMATCH",
                     Some(edge.to.node.clone()),
@@ -354,6 +350,7 @@ pub fn validate_graph(
         if let Some(m) = manifest {
             for input in &m.inputs {
                 if input.required
+                    && input.default_param.is_none()
                     && incoming_counts
                         .get(&(*node_id, input.name.as_str()))
                         .copied()
@@ -586,6 +583,7 @@ mod tests {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 }],
             },
         );
@@ -607,6 +605,8 @@ mod tests {
                     required: true,
                     cardinality: PortCardinality::Single,
                     description: None,
+                    default_param: None,
+                    fallback_params: vec![],
                 }],
                 outputs: vec![OutputPortSpec {
                     name: "scene".to_string(),
@@ -698,6 +698,8 @@ mod tests {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: None,
+                    default_param: None,
+                    fallback_params: vec![],
                 }],
                 outputs: vec![OutputPortSpec {
                     name: "out".to_string(),

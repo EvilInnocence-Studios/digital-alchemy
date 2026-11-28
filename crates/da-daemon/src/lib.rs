@@ -20,7 +20,7 @@ use da_core::{CancelToken, DaEngine, PortData, ProgressReporter};
 use da_gen_building::BuildingGenerator;
 use da_gen_landscape::LandscapeGenerator;
 use da_gen_room::RoomGenerator;
-use da_ir::{CurveSetData, GraphData, export_duf, export_glb, export_obj, export_usda};
+use da_ir::{CurveSetData, GraphData, Polygon2DData, export_duf, export_glb, export_obj, export_usda};
 use da_schema::{AssetCatalog, GraphDocument};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -64,7 +64,7 @@ impl HostInputsPayload {
             map.insert(k, PortData::AssetCatalog(Arc::new(v)));
         }
         for (k, v) in self.polygons_2d {
-            map.insert(k, PortData::Polygon2D(Arc::new(v)));
+            map.insert(k, PortData::Polygon2D(Arc::new(Polygon2DData::from(v))));
         }
         for (k, v) in self.curve_sets {
             map.insert(k, PortData::CurveSet(Arc::new(v)));
@@ -256,6 +256,9 @@ pub fn build_default_engine(plugin_dir: Option<&Path>) -> Result<DaEngine, Daemo
     engine.registry_mut().register(Arc::new(LandscapeGenerator));
     engine.registry_mut().register(Arc::new(BuildingGenerator));
     engine.registry_mut().register(Arc::new(RoomGenerator));
+    for g in da_gen_util::utility_generators() {
+        engine.registry_mut().register(g);
+    }
     if let Some(dir) = plugin_dir {
         engine.registry_mut().load_plugin_dir(dir)?;
     }

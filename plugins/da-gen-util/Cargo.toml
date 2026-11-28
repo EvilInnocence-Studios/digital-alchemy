@@ -1,0 +1,13 @@
+[package]
+name = "da-gen-util"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+da-core.workspace = true
+da-ir.workspace = true
+da-schema.workspace = true
+da-stdlib.workspace = true
+glam.workspace = true
+rand.workspace = true

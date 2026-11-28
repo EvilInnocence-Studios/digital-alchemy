@@ -30,7 +30,7 @@ impl Generator for LandscapeGenerator {
             id: "com.da.landscape.erosion".to_string(),
             version: "0.1.0".to_string(),
             name: "Eroded Landscape Generator".to_string(),
-            category: "Landscape".to_string(),
+            category: "Environment/Landscape".to_string(),
             description: Some(
                 "Generates eroded FBM/ridged terrain heightfields, biome masks, and quad meshes."
                     .to_string(),
@@ -46,6 +46,8 @@ impl Generator for LandscapeGenerator {
                 required: false,
                 cardinality: PortCardinality::Single,
                 description: Some("Optional guide splines to carve valleys or flatten paths".to_string()),
+                default_param: None,
+                fallback_params: vec![],
             }],
             outputs: vec![
                 OutputPortSpec {
@@ -74,6 +76,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "size_z".to_string(),
@@ -89,6 +92,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "resolution".to_string(),
@@ -104,6 +108,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: Some("Vertices per side (e.g. 65, 129, 257)".to_string()),
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "elevation_scale".to_string(),
@@ -119,6 +124,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "frequency".to_string(),
@@ -134,6 +140,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "ridge_blend".to_string(),
@@ -149,6 +156,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "octaves".to_string(),
@@ -164,6 +172,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "erosion_iterations".to_string(),
@@ -179,6 +188,7 @@ impl Generator for LandscapeGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "thermal_passes".to_string(),
@@ -194,6 +204,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "generate_water".to_string(),
@@ -209,6 +220,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "water_level".to_string(),
@@ -231,6 +243,7 @@ impl Generator for LandscapeGenerator {
                         gt: None,
                         lt: None,
                     }),
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "snow_height".to_string(),
@@ -246,6 +259,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "cliff_slope".to_string(),
@@ -261,6 +275,7 @@ impl Generator for LandscapeGenerator {
                     hint: None,
                     description: Some("1 - normal.y threshold above which faces become rock".to_string()),
                     visible_when: None,
+                    advanced: true,
                 },
             ],
         }
@@ -474,6 +489,7 @@ impl Generator for LandscapeGenerator {
             origin: [0.0, 0.0, 0.0],
             heights,
             masks,
+            tags: Vec::new(),
         });
 
         let terrain_mesh_idx = scene.add_mesh(terrain_mesh);

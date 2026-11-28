@@ -14,6 +14,7 @@ members = [
     "plugins/da-gen-room",
     "plugins/da-gen-plant",
     "plugins/da-gen-skyscraper",
+    "plugins/da-gen-util",
 ]
 
 [workspace.package]
@@ -45,3 +46,4 @@ da-daemon = { path = "crates/da-daemon" }
 da-gen-landscape = { path = "plugins/da-gen-landscape" }
 da-gen-building = { path = "plugins/da-gen-building" }
 da-gen-room = { path = "plugins/da-gen-room" }
+da-gen-util = { path = "plugins/da-gen-util" }

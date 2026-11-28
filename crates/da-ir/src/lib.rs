@@ -276,6 +276,8 @@ pub struct HeightfieldData {
     /// Named 0..1 mask layers (e.g., `"grass"`, `"rock"`, `"snow"`, `"road_exclusion"`).
     #[serde(default)]
     pub masks: BTreeMap<String, Vec<f32>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl HeightfieldData {
@@ -338,10 +340,103 @@ pub struct CurveData {
     pub radii: Vec<f32>,
 }
 
+/// 2D polygon in canonical XZ meters with optional semantic tags.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Polygon2DData {
+    pub points: Vec<[f32; 2]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+}
+
+impl Polygon2DData {
+    pub fn new(points: Vec<[f32; 2]>) -> Self {
+        Self {
+            points,
+            tags: Vec::new(),
+        }
+    }
+
+    pub fn with_tags(mut self, tags: Vec<String>) -> Self {
+        self.tags = tags;
+        self
+    }
+}
+
+impl From<Vec<[f32; 2]>> for Polygon2DData {
+    fn from(points: Vec<[f32; 2]>) -> Self {
+        Self::new(points)
+    }
+}
+
+impl std::ops::Deref for Polygon2DData {
+    type Target = Vec<[f32; 2]>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.points
+    }
+}
+
+/// Pluggable polygon subdivision algorithm configuration passed over `SubdivisionAlgorithm` ports.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SubdivisionAlgorithmSpec {
+    Grid {
+        mode: String,
+        rows: u32,
+        cols: u32,
+        target_width: f32,
+        target_depth: f32,
+        jitter: f32,
+        merge_chance: f32,
+    },
+    Bsp {
+        min_width: f32,
+        min_area: f32,
+        max_depth: u32,
+        split_ratio_min: f32,
+        split_ratio_max: f32,
+        prefer_longest_axis: bool,
+    },
+    Perimeter {
+        lot_width_min: f32,
+        lot_width_max: f32,
+        lot_depth: f32,
+        emit_courtyard: bool,
+        courtyard_inset: f32,
+    },
+    Voronoi {
+        cell_count: u32,
+        lloyd_relaxation: u32,
+    },
+}
+
+impl Default for SubdivisionAlgorithmSpec {
+    fn default() -> Self {
+        Self::Bsp {
+            min_width: 14.0,
+            min_area: 260.0,
+            max_depth: 4,
+            split_ratio_min: 0.35,
+            split_ratio_max: 0.65,
+            prefer_longest_axis: true,
+        }
+    }
+}
+
+/// Strategy descriptor emitted by `com.da.algo.subdivide.*` nodes and consumed by `com.da.util.polygon_subdivide`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SubdivisionAlgorithmData {
+    pub spec: SubdivisionAlgorithmSpec,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct CurveSetData {
     pub id: String,
     pub curves: Vec<CurveData>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -350,6 +445,8 @@ pub struct PointCloudData {
     pub positions: Vec<[f32; 3]>,
     pub normals: Vec<[f32; 3]>,
     pub scales: Vec<[f32; 3]>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 fn default_edge_weight() -> f32 {
@@ -387,6 +484,8 @@ pub struct GraphData {
     pub edges: Vec<GraphEdgeData>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metadata: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl GraphData {
@@ -537,6 +636,8 @@ pub struct FloorplanGraphData {
     pub id: String,
     pub world_origin: [f32; 3],
     pub rooms: Vec<RoomDef>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 /// Symbolic reference to a host-native asset with canonical bounds and optional proxy mesh.
@@ -615,6 +716,8 @@ pub struct SceneIr {
     pub skeletons: Vec<SkeletonData>,
     pub asset_refs: Vec<AssetRefData>,
     pub materials: Vec<MaterialDef>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl Default for SceneIr {
@@ -638,6 +741,7 @@ impl SceneIr {
             skeletons: Vec::new(),
             asset_refs: Vec::new(),
             materials: Vec::new(),
+            tags: Vec::new(),
         }
     }
 

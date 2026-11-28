@@ -34,6 +34,23 @@ const PLUGINS: Record<string, GeneratorManifest> = {
     ],
     parameters: [],
   },
+  "com.da.util.value_int": {
+    id: "com.da.util.value_int",
+    version: "0.1.0",
+    name: "Int Value",
+    category: "Utilities/Values",
+    outputs: [{ name: "value", type: "Int" }],
+    parameters: [{ id: "value", label: "Value", type: "int", default: 10 }],
+  },
+  "com.da.util.tag_filter": {
+    id: "com.da.util.tag_filter",
+    version: "0.1.0",
+    name: "Tag Filter",
+    category: "Utilities/Tagging",
+    inputs: [{ name: "items", type: "Any", cardinality: "many" }],
+    outputs: [{ name: "matched", type: "Any" }],
+    parameters: [],
+  },
 };
 
 function baseGraph(): GraphDocument {
@@ -135,5 +152,55 @@ describe("graphOps", () => {
     ).toBe(false);
     expect(evalVisibleWhen({ param: "podium_floors", gt: 0 }, { podium_floors: 2 })).toBe(true);
     expect(evalVisibleWhen({ param: "podium_floors", gt: 0 }, { podium_floors: 0 })).toBe(false);
+  });
+
+  it("allows connecting any concrete port type to/from wildcard Any ports", () => {
+    const g0 = baseGraph();
+    const { graph: g1, nodeId: filterId } = addNodeToGraph(
+      g0,
+      PLUGINS["com.da.util.tag_filter"],
+      180,
+      100,
+    );
+    const inConn = connectPortsInGraph(
+      g1,
+      PLUGINS,
+      "landscape_1",
+      "heightfield",
+      filterId,
+      "items",
+    );
+    expect(inConn.changed).toBe(true);
+    const outConn = connectPortsInGraph(
+      inConn.graph,
+      PLUGINS,
+      filterId,
+      "matched",
+      "tower_1",
+      "terrain",
+    );
+    expect(outConn.changed).toBe(true);
+    expect(outConn.graph.edges).toHaveLength(2);
+  });
+
+  it("allows wiring an Int value output directly into a Float parameter input (ComfyUI-style)", () => {
+    const g0 = baseGraph();
+    const { graph: g1, nodeId: intId } = addNodeToGraph(
+      g0,
+      PLUGINS["com.da.util.value_int"],
+      40,
+      40,
+    );
+    const conn = connectPortsInGraph(
+      g1,
+      PLUGINS,
+      intId,
+      "value",
+      "landscape_1",
+      "size_x",
+    );
+    expect(conn.changed).toBe(true);
+    expect(conn.graph.edges).toHaveLength(1);
+    expect(conn.graph.edges[0].to).toEqual({ node: "landscape_1", port: "size_x" });
   });
 });

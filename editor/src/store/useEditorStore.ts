@@ -1,9 +1,17 @@
 import { create } from "zustand";
-import type {
-  GeneratorManifest,
-  GraphDocument,
-  ParamValue,
-  ValidationDiagnostic,
+import {
+  buildSubgraphManifest,
+  getSubgraphDefId,
+  getSubgraphDefinitions,
+  isNodePortSource,
+  portsCompatible,
+  resolveInputPortSpec,
+  resolveManifestForGenerator,
+  type GeneratorManifest,
+  type GraphDocument,
+  type ParamValue,
+  type SubgraphDefinition,
+  type ValidationDiagnostic,
 } from "../types/schema";
 import type { CacheStats, ExportFormat, SeedMode } from "../types/daemon";
 import {
@@ -20,6 +28,15 @@ import {
   updateNodeParamInGraph,
   updateNodePositionsInGraph,
 } from "./graphOps";
+import {
+  SUBGRAPH_ADD_INPUT_HANDLE,
+  SUBGRAPH_ADD_OUTPUT_HANDLE,
+  SUBGRAPH_INPUTS_NODE_ID,
+  SUBGRAPH_OUTPUTS_NODE_ID,
+  createSubgraphFromSelection,
+  flattenGraphForExecution,
+  unpackSubgraphNode,
+} from "./subgraphOps";
 
 export type StatusKind = "" | "ok" | "err";
 
@@ -28,6 +45,7 @@ interface EditorState {
   examples: Record<string, GraphDocument>;
   activeExample: string;
   graph: GraphDocument | null;
+  activeSubgraphPath: string[];
   undoStack: GraphDocument[];
   redoStack: GraphDocument[];
   selectedNodeIds: string[];
@@ -53,6 +71,13 @@ interface EditorState {
   setSelectedNodeIds: (ids: string[]) => void;
   clearSelection: () => void;
 
+  enterSubgraph: (defId: string) => void;
+  exitToBreadcrumb: (depth: number) => void;
+  createSubgraphFromSelected: (name?: string) => void;
+  unpackSubgraph: (nodeId: string) => void;
+  renameSubgraph: (defId: string, name: string) => void;
+  setNodeSeedOffset: (nodeId: string, seedOffset: number) => void;
+
   addNode: (manifest: GeneratorManifest, x: number, y: number) => void;
   deleteSelectedNodes: () => void;
   deleteNodesById: (ids: string[]) => void;
@@ -65,6 +90,7 @@ interface EditorState {
   removeEdge: (edgeId: string) => void;
   commitNodePositions: (updates: Record<string, { x: number; y: number }>) => void;
   setNodeParam: (nodeId: string, paramId: string, value: ParamValue) => void;
+  toggleNodeCollapsed: (nodeId: string) => void;
 
   undo: () => void;
   redo: () => void;
@@ -84,16 +110,67 @@ function pushHistory(
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
+function allManifestsMap(
+  plugins: Record<string, GeneratorManifest>,
+  graph: GraphDocument | null,
+): Record<string, GeneratorManifest> {
+  const defs = getSubgraphDefinitions(graph);
+  const out: Record<string, GeneratorManifest> = { ...plugins };
+  for (const def of Object.values(defs)) {
+    const m = buildSubgraphManifest(def);
+    out[m.id] = m;
+  }
+  return out;
+}
+
+function mutateActiveScope(
+  graph: GraphDocument,
+  activePath: string[],
+  fn: (scope: GraphDocument, activeDef: SubgraphDefinition | null) => GraphDocument,
+): GraphDocument {
+  if (activePath.length === 0) {
+    return fn(graph, null);
+  }
+  const defId = activePath[activePath.length - 1];
+  const defs = getSubgraphDefinitions(graph);
+  const def = defs[defId];
+  if (!def) {
+    return fn(graph, null);
+  }
+  const virtualDoc: GraphDocument = {
+    graph_id: def.id,
+    name: def.name,
+    seed: graph.seed,
+    nodes: def.nodes,
+    edges: def.edges,
+    outputs: [],
+  };
+  const updatedVirtual = fn(virtualDoc, def);
+  const next = structuredClone(graph);
+  const nextDefs = { ...getSubgraphDefinitions(next) };
+  const nextDef = structuredClone(nextDefs[defId]);
+  nextDef.nodes = updatedVirtual.nodes;
+  nextDef.edges = updatedVirtual.edges;
+  // Clean up any exposed subgraph I/O ports targeting deleted internal nodes.
+  const remainingNodeIds = new Set(nextDef.nodes.map((n) => n.id));
+  nextDef.inputs = nextDef.inputs.filter((inp) => remainingNodeIds.has(inp.targetNode));
+  nextDef.outputs = nextDef.outputs.filter((out) => remainingNodeIds.has(out.sourceNode));
+  nextDefs[defId] = nextDef;
+  next.metadata = { ...(next.metadata ?? {}), subgraphs: nextDefs };
+  return next;
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   plugins: {},
   examples: {},
   activeExample: "",
   graph: null,
+  activeSubgraphPath: [],
   undoStack: [],
   redoStack: [],
   selectedNodeIds: [],
   diagnostics: [],
-  seedMode: "fixed",
+  seedMode: "randomize",
   lod: 0,
   statusText: "Connecting...",
   statusKind: "",
@@ -138,6 +215,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({
       activeExample: name,
       graph: cloned,
+      activeSubgraphPath: [],
       undoStack: [],
       redoStack: [],
       selectedNodeIds: firstId ? [firstId] : [],
@@ -160,31 +238,143 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setSelectedNodeIds: (selectedNodeIds) => set({ selectedNodeIds }),
   clearSelection: () => set({ selectedNodeIds: [] }),
 
-  addNode: (manifest, x, y) => {
+  enterSubgraph: (defId) => {
+    const { graph, activeSubgraphPath } = get();
+    if (!graph) return;
+    const defs = getSubgraphDefinitions(graph);
+    if (!defs[defId]) return;
+    if (activeSubgraphPath.includes(defId)) return;
+    set({
+      activeSubgraphPath: [...activeSubgraphPath, defId],
+      selectedNodeIds: [],
+      statusText: `Editing subgraph '${defs[defId].name}'`,
+      statusKind: "",
+    });
+  },
+
+  exitToBreadcrumb: (depth) => {
+    const { activeSubgraphPath } = get();
+    const clamped = Math.max(0, Math.min(depth, activeSubgraphPath.length));
+    set({
+      activeSubgraphPath: activeSubgraphPath.slice(0, clamped),
+      selectedNodeIds: [],
+    });
+  },
+
+  createSubgraphFromSelected: (name) => {
+    const { graph, activeSubgraphPath, selectedNodeIds, plugins, undoStack } = get();
+    if (!graph || selectedNodeIds.length === 0) return;
+    const res = createSubgraphFromSelection(
+      graph,
+      activeSubgraphPath,
+      selectedNodeIds,
+      plugins,
+      name,
+    );
+    if (!res) return;
+    set({
+      graph: res.graph,
+      undoStack: pushHistory(graph, undoStack),
+      redoStack: [],
+      selectedNodeIds: [res.subgraphNodeId],
+      statusText: `Created subgraph '${res.defId}' (double-click to edit)`,
+      statusKind: "ok",
+    });
+    void get().revalidate();
+  },
+
+  unpackSubgraph: (nodeId) => {
+    const { graph, activeSubgraphPath, undoStack } = get();
+    if (!graph) return;
+    const res = unpackSubgraphNode(graph, activeSubgraphPath, nodeId);
+    if (!res) return;
+    set({
+      graph: res.graph,
+      undoStack: pushHistory(graph, undoStack),
+      redoStack: [],
+      selectedNodeIds: res.unpackedIds,
+      statusText: `Unpacked subgraph (${res.unpackedIds.length} nodes)`,
+      statusKind: "ok",
+    });
+    void get().revalidate();
+  },
+
+  renameSubgraph: (defId, name) => {
     const { graph, undoStack } = get();
     if (!graph) return;
-    const { graph: next, nodeId } = addNodeToGraph(graph, manifest, x, y);
+    const next = structuredClone(graph);
+    const defs = { ...getSubgraphDefinitions(next) };
+    if (!defs[defId]) return;
+    defs[defId] = { ...defs[defId], name };
+    next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
     set({
       graph: next,
       undoStack: pushHistory(graph, undoStack),
       redoStack: [],
-      selectedNodeIds: [nodeId],
-      statusText: `Added ${nodeId}`,
+    });
+  },
+
+  setNodeSeedOffset: (nodeId, seedOffset) => {
+    const { graph, activeSubgraphPath, undoStack } = get();
+    if (!graph) return;
+    const val = Number.isNaN(seedOffset) || seedOffset < 0 ? 0 : Math.floor(seedOffset);
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) => {
+      const cloned = structuredClone(scope);
+      const target = cloned.nodes.find((n) => n.id === nodeId);
+      if (target) target.seed_offset = val;
+      return cloned;
+    });
+    set({
+      graph: next,
+      undoStack: pushHistory(graph, undoStack),
+      redoStack: [],
+    });
+  },
+
+  addNode: (manifest, x, y) => {
+    const { graph, activeSubgraphPath, undoStack } = get();
+    if (!graph) return;
+    // Prevent direct self-recursion when dragging a subgraph into itself.
+    const draggedDefId = getSubgraphDefId(manifest.id);
+    if (draggedDefId && activeSubgraphPath.includes(draggedDefId)) {
+      set({
+        statusText: "Cannot nest a subgraph inside itself",
+        statusKind: "err",
+      });
+      return;
+    }
+
+    let createdId = "";
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) => {
+      const res = addNodeToGraph(scope, manifest, x, y);
+      createdId = res.nodeId;
+      return res.graph;
+    });
+    set({
+      graph: next,
+      undoStack: pushHistory(graph, undoStack),
+      redoStack: [],
+      selectedNodeIds: createdId ? [createdId] : [],
+      statusText: `Added ${createdId}`,
       statusKind: "ok",
     });
     void get().revalidate();
   },
 
   deleteSelectedNodes: () => {
-    const { selectedNodeIds } = get();
-    get().deleteNodesById(selectedNodeIds);
+    get().deleteNodesById(get().selectedNodeIds);
   },
 
   deleteNodesById: (ids) => {
-    const { graph, undoStack, selectedNodeIds } = get();
-    if (!graph || ids.length === 0) return;
-    const idSet = new Set(ids);
-    const next = deleteNodesFromGraph(graph, idSet);
+    const { graph, activeSubgraphPath, undoStack, selectedNodeIds } = get();
+    const filtered = ids.filter(
+      (id) => id !== SUBGRAPH_INPUTS_NODE_ID && id !== SUBGRAPH_OUTPUTS_NODE_ID,
+    );
+    if (!graph || filtered.length === 0) return;
+    const idSet = new Set(filtered);
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) =>
+      deleteNodesFromGraph(scope, idSet),
+    );
     const remainingSel = selectedNodeIds.filter((id) => !idSet.has(id));
     set({
       graph: next,
@@ -198,24 +388,141 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   connectPorts: (sourceNode, sourcePort, targetNode, targetPort) => {
-    const { graph, plugins, undoStack } = get();
+    const { graph, activeSubgraphPath, plugins, undoStack } = get();
     if (!graph) return;
-    const res = connectPortsInGraph(
-      graph,
-      plugins,
-      sourceNode,
-      sourcePort,
-      targetNode,
-      targetPort,
-    );
-    if (!res.changed) {
-      if (res.reason) {
-        set({ statusText: res.reason, statusKind: "err" });
+
+    // Special ComfyUI-style Subgraph Inputs / Outputs virtual boundary node wiring!
+    if (
+      activeSubgraphPath.length > 0 &&
+      (sourceNode === SUBGRAPH_INPUTS_NODE_ID || targetNode === SUBGRAPH_OUTPUTS_NODE_ID)
+    ) {
+      const defId = activeSubgraphPath[activeSubgraphPath.length - 1];
+      const next = structuredClone(graph);
+      const defs = { ...getSubgraphDefinitions(next) };
+      const def = defs[defId];
+      if (!def) return;
+
+      if (sourceNode === SUBGRAPH_INPUTS_NODE_ID) {
+        const innerNode = def.nodes.find((n) => n.id === targetNode);
+        const manifest = innerNode
+          ? resolveManifestForGenerator(innerNode.generator, plugins, defs)
+          : undefined;
+        const inSpec = resolveInputPortSpec(manifest, targetPort);
+        if (!inSpec) return;
+
+        if (sourcePort === SUBGRAPH_ADD_INPUT_HANDLE) {
+          let name = targetPort;
+          let idx = 2;
+          while (def.inputs.some((i) => i.name === name)) {
+            name = `${targetPort}_${idx++}`;
+          }
+          def.inputs.push({
+            name,
+            type: inSpec.type,
+            targetNode,
+            targetPort,
+            cardinality: inSpec.cardinality ?? "single",
+          });
+          next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+          set({
+            graph: next,
+            undoStack: pushHistory(graph, undoStack),
+            redoStack: [],
+            statusText: `Exposed subgraph input '${name}' (${inSpec.type})`,
+            statusKind: "ok",
+          });
+          void get().revalidate();
+          return;
+        }
+        // Rebind existing exposed input to the newly wired inner target port.
+        const existing = def.inputs.find((i) => i.name === sourcePort);
+        if (existing && portsCompatible(existing.type, inSpec.type)) {
+          existing.targetNode = targetNode;
+          existing.targetPort = targetPort;
+          next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+          set({
+            graph: next,
+            undoStack: pushHistory(graph, undoStack),
+            redoStack: [],
+            statusText: `Rebound subgraph input '${existing.name}' -> ${targetNode}.${targetPort}`,
+            statusKind: "ok",
+          });
+          void get().revalidate();
+        }
+        return;
       }
+
+      if (targetNode === SUBGRAPH_OUTPUTS_NODE_ID) {
+        const innerNode = def.nodes.find((n) => n.id === sourceNode);
+        const manifest = innerNode
+          ? resolveManifestForGenerator(innerNode.generator, plugins, defs)
+          : undefined;
+        const outSpec = manifest?.outputs?.find((o) => o.name === sourcePort);
+        if (!outSpec) return;
+
+        if (targetPort === SUBGRAPH_ADD_OUTPUT_HANDLE) {
+          let name = sourcePort;
+          let idx = 2;
+          while (def.outputs.some((o) => o.name === name)) {
+            name = `${sourcePort}_${idx++}`;
+          }
+          def.outputs.push({
+            name,
+            type: outSpec.type,
+            sourceNode,
+            sourcePort,
+          });
+          next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+          set({
+            graph: next,
+            undoStack: pushHistory(graph, undoStack),
+            redoStack: [],
+            statusText: `Exposed subgraph output '${name}' (${outSpec.type})`,
+            statusKind: "ok",
+          });
+          void get().revalidate();
+          return;
+        }
+        const existing = def.outputs.find((o) => o.name === targetPort);
+        if (existing && portsCompatible(outSpec.type, existing.type)) {
+          existing.sourceNode = sourceNode;
+          existing.sourcePort = sourcePort;
+          next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+          set({
+            graph: next,
+            undoStack: pushHistory(graph, undoStack),
+            redoStack: [],
+            statusText: `Rebound subgraph output '${existing.name}' <- ${sourceNode}.${sourcePort}`,
+            statusKind: "ok",
+          });
+          void get().revalidate();
+        }
+        return;
+      }
+    }
+
+    const manifests = allManifestsMap(plugins, graph);
+    let changed = false;
+    let reason: string | undefined;
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) => {
+      const res = connectPortsInGraph(
+        scope,
+        manifests,
+        sourceNode,
+        sourcePort,
+        targetNode,
+        targetPort,
+      );
+      changed = res.changed;
+      reason = res.reason;
+      return res.graph;
+    });
+    if (!changed) {
+      if (reason) set({ statusText: reason, statusKind: "err" });
       return;
     }
     set({
-      graph: res.graph,
+      graph: next,
       undoStack: pushHistory(graph, undoStack),
       redoStack: [],
       statusText: `Connected ${sourceNode}.${sourcePort} -> ${targetNode}.${targetPort}`,
@@ -225,9 +532,41 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   removeEdge: (edgeId) => {
-    const { graph, undoStack } = get();
+    const { graph, activeSubgraphPath, undoStack } = get();
     if (!graph) return;
-    const next = removeEdgeFromGraph(graph, edgeId);
+
+    // Removing a virtual subgraph I/O wire removes that exposed boundary port!
+    if (
+      activeSubgraphPath.length > 0 &&
+      (edgeId.startsWith("sub_in:") || edgeId.startsWith("sub_out:"))
+    ) {
+      const defId = activeSubgraphPath[activeSubgraphPath.length - 1];
+      const next = structuredClone(graph);
+      const defs = { ...getSubgraphDefinitions(next) };
+      const def = defs[defId];
+      if (!def) return;
+      if (edgeId.startsWith("sub_in:")) {
+        const portName = edgeId.slice("sub_in:".length);
+        def.inputs = def.inputs.filter((i) => i.name !== portName);
+      } else {
+        const portName = edgeId.slice("sub_out:".length);
+        def.outputs = def.outputs.filter((o) => o.name !== portName);
+      }
+      next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+      set({
+        graph: next,
+        undoStack: pushHistory(graph, undoStack),
+        redoStack: [],
+        statusText: "Removed exposed subgraph port",
+        statusKind: "",
+      });
+      void get().revalidate();
+      return;
+    }
+
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) =>
+      removeEdgeFromGraph(scope, edgeId),
+    );
     set({
       graph: next,
       undoStack: pushHistory(graph, undoStack),
@@ -237,9 +576,42 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   commitNodePositions: (updates) => {
-    const { graph, undoStack } = get();
+    const { graph, activeSubgraphPath, undoStack } = get();
     if (!graph || Object.keys(updates).length === 0) return;
-    const next = updateNodePositionsInGraph(graph, updates);
+
+    // Separate virtual Subgraph Inputs/Outputs position drags from regular nodes.
+    const nodeUpdates: Record<string, { x: number; y: number }> = {};
+    let inputsPos: { x: number; y: number } | undefined;
+    let outputsPos: { x: number; y: number } | undefined;
+    for (const [id, pos] of Object.entries(updates)) {
+      if (id === SUBGRAPH_INPUTS_NODE_ID) inputsPos = pos;
+      else if (id === SUBGRAPH_OUTPUTS_NODE_ID) outputsPos = pos;
+      else nodeUpdates[id] = pos;
+    }
+
+    let next = graph;
+    if (Object.keys(nodeUpdates).length > 0) {
+      next = mutateActiveScope(next, activeSubgraphPath, (scope) =>
+        updateNodePositionsInGraph(scope, nodeUpdates),
+      );
+    }
+    if ((inputsPos || outputsPos) && activeSubgraphPath.length > 0) {
+      const defId = activeSubgraphPath[activeSubgraphPath.length - 1];
+      next = structuredClone(next);
+      const defs = { ...getSubgraphDefinitions(next) };
+      const def = defs[defId];
+      if (def) {
+        def.ioUi = {
+          inputsPos: inputsPos
+            ? { x: Math.round(inputsPos.x), y: Math.round(inputsPos.y) }
+            : def.ioUi?.inputsPos ?? { x: 20, y: 120 },
+          outputsPos: outputsPos
+            ? { x: Math.round(outputsPos.x), y: Math.round(outputsPos.y) }
+            : def.ioUi?.outputsPos ?? { x: 760, y: 120 },
+        };
+        next.metadata = { ...(next.metadata ?? {}), subgraphs: defs };
+      }
+    }
     set({
       graph: next,
       undoStack: pushHistory(graph, undoStack),
@@ -248,9 +620,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   setNodeParam: (nodeId, paramId, value) => {
-    const { graph, undoStack } = get();
+    const { graph, activeSubgraphPath, undoStack } = get();
     if (!graph) return;
-    const next = updateNodeParamInGraph(graph, nodeId, paramId, value);
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) =>
+      updateNodeParamInGraph(scope, nodeId, paramId, value),
+    );
     set({
       graph: next,
       undoStack: pushHistory(graph, undoStack),
@@ -259,13 +633,33 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     void get().revalidate();
   },
 
+  toggleNodeCollapsed: (nodeId) => {
+    const { graph, activeSubgraphPath } = get();
+    if (!graph) return;
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) => {
+      const cloned = structuredClone(scope);
+      const target = cloned.nodes.find((n) => n.id === nodeId);
+      if (target) {
+        target.ui = {
+          ...(target.ui ?? { x: 80, y: 80, width: 268, collapsed: false }),
+          collapsed: !target.ui?.collapsed,
+        };
+      }
+      return cloned;
+    });
+    set({ graph: next });
+  },
+
   undo: () => {
-    const { graph, undoStack, redoStack } = get();
+    const { graph, undoStack, redoStack, activeSubgraphPath } = get();
     if (undoStack.length === 0) return;
     const prev = undoStack[undoStack.length - 1];
     const nextUndo = undoStack.slice(0, -1);
+    const defs = getSubgraphDefinitions(prev);
+    const validPath = activeSubgraphPath.filter((id) => Boolean(defs[id]));
     set({
       graph: prev,
+      activeSubgraphPath: validPath,
       undoStack: nextUndo,
       redoStack: graph ? [...redoStack, structuredClone(graph)] : redoStack,
       selectedNodeIds: [],
@@ -276,12 +670,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   redo: () => {
-    const { graph, undoStack, redoStack } = get();
+    const { graph, undoStack, redoStack, activeSubgraphPath } = get();
     if (redoStack.length === 0) return;
     const restored = redoStack[redoStack.length - 1];
     const nextRedo = redoStack.slice(0, -1);
+    const defs = getSubgraphDefinitions(restored);
+    const validPath = activeSubgraphPath.filter((id) => Boolean(defs[id]));
     set({
       graph: restored,
+      activeSubgraphPath: validPath,
       undoStack: graph ? [...undoStack, structuredClone(graph)] : undoStack,
       redoStack: nextRedo,
       selectedNodeIds: [],
@@ -295,7 +692,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const { graph } = get();
     if (!graph) return;
     try {
-      const diagnostics = await validateGraph(graph);
+      const executable = flattenGraphForExecution(graph);
+      const diagnostics = await validateGraph(executable);
       set({ diagnostics });
     } catch (err) {
       set({
@@ -309,7 +707,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const state = get();
     if (!state.graph || state.isRunning) return;
 
-    let seedVal = Number.isFinite(state.graph.seed) ? Math.max(0, state.graph.seed) : 0;
+    let seedVal = Number.isFinite(state.graph.seed)
+      ? Math.max(0, state.graph.seed)
+      : 0;
     if (previewInViewport) {
       if (state.seedMode === "increment") {
         seedVal = (seedVal + 1) % 1_000_000;
@@ -324,9 +724,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
     }
 
-    const runGraph: GraphDocument = { ...state.graph, seed: seedVal };
+    const updatedGraph: GraphDocument = { ...state.graph, seed: seedVal };
+    const executable = flattenGraphForExecution(updatedGraph);
     set({
-      graph: runGraph,
+      graph: updatedGraph,
       isRunning: true,
       statusText: `Running (${format})...`,
       statusKind: "",
@@ -334,7 +735,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     try {
       const { record, artifact } = await submitAndPollJob(
-        runGraph,
+        executable,
         state.lod,
         format,
         (stage, progress) => {
@@ -366,7 +767,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${runGraph.graph_id}.${format}`;
+        a.download = `${updatedGraph.graph_id}.${format}`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
       }
@@ -382,13 +783,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   downloadGraphJson: () => {
     const { graph } = get();
     if (!graph) return;
-    const blob = new Blob([JSON.stringify(graph, null, 2)], {
+    // Also check no dangling host_binding assumptions; saves full GraphDocument including metadata.subgraphs!
+    const clean = structuredClone(graph);
+    clean.edges = clean.edges.filter((e) => e.from && (isNodePortSource(e.from) || "host_binding" in e.from));
+    const blob = new Blob([JSON.stringify(clean, null, 2)], {
       type: "application/json",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${graph.graph_id}.dagraph.json`;
+    a.download = `${clean.graph_id}.dagraph.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   },

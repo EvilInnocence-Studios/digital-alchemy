@@ -31,7 +31,7 @@ impl WasmGenerator for PlantGenerator {
             id: "com.da.plant.vegetation".to_string(),
             version: "0.1.0".to_string(),
             name: "Botanical Plant & Forest Generator (WASM)".to_string(),
-            category: "Vegetation".to_string(),
+            category: "Environment/Vegetation".to_string(),
             description: Some(
                 "Write-once WASM generator creating branching trees/shrubs with wind skeletons, leaf instances, and biome-aware forest scattering."
                     .to_string(),
@@ -48,6 +48,8 @@ impl WasmGenerator for PlantGenerator {
                     required: false,
                     cardinality: PortCardinality::Single,
                     description: Some("Optional heightfield for elevation & slope-filtered scattering".to_string()),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
                 InputPortSpec {
                     name: "exclusion_mask".to_string(),
@@ -55,6 +57,8 @@ impl WasmGenerator for PlantGenerator {
                     required: false,
                     cardinality: PortCardinality::Many,
                     description: Some("One or more 2D exclusion polygons (buildings, roads) to keep clear".to_string()),
+                    default_param: None,
+                    fallback_params: vec![],
                 },
             ],
             outputs: vec![OutputPortSpec {
@@ -77,6 +81,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "age".to_string(),
@@ -92,6 +97,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "branch_levels".to_string(),
@@ -107,6 +113,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "leaf_density".to_string(),
@@ -122,6 +129,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "scatter_count".to_string(),
@@ -137,6 +145,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: Some("slider".to_string()),
                     description: None,
                     visible_when: None,
+                    advanced: false,
                 },
                 ParamSpec {
                     id: "min_spacing".to_string(),
@@ -152,6 +161,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: None,
                     description: None,
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "min_elevation".to_string(),
@@ -167,6 +177,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: None,
                     description: Some("Avoids placing trees underwater or below shoreline".to_string()),
                     visible_when: None,
+                    advanced: true,
                 },
                 ParamSpec {
                     id: "max_elevation".to_string(),
@@ -182,6 +193,7 @@ impl WasmGenerator for PlantGenerator {
                     hint: None,
                     description: Some("Treeline altitude above which vegetation stops".to_string()),
                     visible_when: None,
+                    advanced: true,
                 },
             ],
         }
@@ -244,7 +256,7 @@ impl WasmGenerator for PlantGenerator {
             .map(|v| {
                 v.iter()
                     .filter_map(|d| match d {
-                        WirePortData::Polygon2D(p) => Some(p),
+                        WirePortData::Polygon2D(p) => Some(&p.points),
                         _ => None,
                     })
                     .collect()
@@ -464,7 +476,7 @@ mod tests {
         let mut inputs = BTreeMap::new();
         inputs.insert(
             "exclusion_mask".to_string(),
-            vec![WirePortData::Polygon2D(exclusion.clone())],
+            vec![WirePortData::Polygon2D(da_ir::Polygon2DData::from(exclusion.clone()))],
         );
         let params = BTreeMap::from([
             ("species".to_string(), ParamValue::String("pine".to_string())),

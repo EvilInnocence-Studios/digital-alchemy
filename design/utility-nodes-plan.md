@@ -6,15 +6,18 @@ All utility nodes operate on Digital Alchemy's typed port system (`SceneIR`, `He
 
 ### Core Data Model Addition: Universal Optional `tags` Attribute
 
-Every data object flowing through Digital Alchemy ports (`SceneIR`, `Heightfield`, `Polygon2D`, `CurveSet`, `PointCloud`, `Graph`, `FloorplanGraph`, `AssetCatalog`, and `Custom` payloads—as well as elements inside arrays/collections) carries an optional **`tags: Vec<String>`** attribute (omitted when empty during serialization). Upstream generators and algorithm nodes can attach semantic labels (such as `"summit"`, `"harbor"`, `"interior_edge"`, `"courtyard"`, or `"hero_lot"`) without inventing bespoke port types, and generic utility nodes like **`Tag Filter`** can inspect and route **any** array of objects uniformly.
+Every data object flowing through Digital Alchemy ports (`SceneIR`, `Heightfield`, `Polygon2D`, `CurveSet`, `PointCloud`, `Graph`, `FloorplanGraph`, `AssetCatalog`, and `Custom` payloads—as well as elements inside arrays/collections) carries an optional **`tags: Vec<String>`** attribute (omitted when empty during serialization). Upstream generators and algorithm nodes can attach semantic labels (such as `"summit"`, `"harbor"`, `"interior_edge"`, `"courtyard"`, or `"hero_lot"`) without inventing bespoke port types, and generic tagging nodes (**`Tagger`**, **`Tag Extractor`**, and **`Tag Filter`**) can attach, inspect, propagate, and route tags uniformly across **any** object type.
 
 ---
 
-## 1. Flow Control, Filtering & Variation
+## 1. Flow Control, Tagging & Variation
 
 | Node | Proposed ID | Inputs → Outputs | Purpose & Workflow |
 | :--- | :--- | :--- | :--- |
-| **Tag Filter** | `com.da.util.tag_filter` | `items[]` (`Any[]`) → `matched[]` (`T[]`), `unmatched[]` (`T[]`) | Polymorphic filter over an array of **any** object type by its optional `tags` attribute. Supports `include_tags`, `exclude_tags`, and `match_mode` (`any` \| `all`), outputting both `matched` and `unmatched` streams so artists can fan out in parallel or cascade filters cleanly. |
+| **Tagger** | `com.da.util.tagger` | `item` (`Any` \| `Any[]`), `tags_in` (`TagList`, opt) → `item` (`T` \| `T[]`) | Attaches specified tags (from parameter list and/or an upstream `TagList` wire) onto any object or array of objects, with `mode` (`append` \| `replace` \| `remove`) and automatic deduplication. Ideal for labeling manual `Polygon Primitive` shapes, custom `SceneIR` prefabs, or propagating zone tags onto downstream outputs. |
+| **Tag Extractor** | `com.da.util.tag_extractor` | `item` (`Any`) → `tags` (`TagList`) | Reads and outputs the list of `tags` (`String[]`) from any input object so they can be forwarded into a downstream `Tagger`, `Tag Filter`, or `AssetCatalog` query. |
+| **Tag Filter** | `com.da.util.tag_filter` | `items[]` (`Any[]`) → `matched[]` (`T[]`), `unmatched[]` (`T[]`) | Polymorphic filter over an array of **any** object type by static parameter tags (`include_tags`, `exclude_tags`, `match_mode`: `any` \| `all`), outputting both `matched` and `unmatched` streams so artists can fan out in parallel or cascade filters cleanly. |
+| **Select by Tag** | `com.da.util.select_by_tag` | `items[]` (`Any[]`), `tags` (`TagList`) → `selected` (`T` \| `T[]`), `unmatched[]` (`T[]`) | Dynamic tag-driven selector taking an array of any object type plus an input `TagList` wire (e.g., from `Tag Extractor`). Supports two independent modes: **`tag_match`** (`any` \| `all` — object contains at least one vs. every input tag) and **`select_mode`** (`any` \| `all` — pick a single deterministic seeded match vs. return all matching objects). Ideal for matching a site's extracted tags against a pool of tagged building or prop presets. |
 | **Random Chooser** | `com.da.util.chooser` | `options[]` (multi-in) → `selected` | Picks one branch deterministically from the seed with optional per-option weights. Ideal for choosing between different building styles, tower archetypes, or terrain presets. |
 | **Index Switch** | `com.da.util.switch` | `options[]` (multi-in) → `selected` | Deterministic integer or exposed enum selector for A/B comparisons or exposing a single high-level "District Style" dropdown at the graph level. |
 | **Probability Gate** | `com.da.util.chance` | `in` (`SceneIR` / `Polygon2D`) → `out` | Passes geometry or a footprint through with probability `p` (`0.0–1.0`), otherwise emits an empty scene/mask (e.g., 35% chance a courtyard gets a fountain or gazebo). |
@@ -99,7 +102,7 @@ Separating the **subdivision executor** (`com.da.util.polygon_subdivide`) from *
 ## 7. Recommended Phased Implementation Roadmap
 
 ### Phase U1 — Core Composition Starter Pack (Highest Immediate Impact)
-1. **Universal Object `tags` + `Tag Filter`** (`com.da.util.tag_filter`) — add optional `tags: Vec<String>` across all port object types and implement polymorphic tag-based filtering (`matched[]` / `unmatched[]`).
+1. **Universal Object `tags` + Tagging Suite (`Tagger`, `Tag Extractor`, `Tag Filter`, `Select by Tag`)** — add optional `tags: Vec<String>` across all port object types and implement `com.da.util.tagger`, `com.da.util.tag_extractor`, `com.da.util.tag_filter`, and `com.da.util.select_by_tag` (`tag_match`: `any` \| `all`, `select_mode`: `any` \| `all`).
 2. **Random Chooser** (`com.da.util.chooser`) + **Index Switch** (`com.da.util.switch`) — supporting `SceneIR`, `Polygon2D`, and `SubdivisionAlgorithm` ports (plus lazy branch skipping in `da-core`).
 3. **Scene Merge** (`com.da.util.scene_merge`) & **Scene Transform / Snap** (`com.da.util.scene_transform`).
 4. **Polygon Primitive** (`com.da.util.polygon_shape`), **Polygon Offset** (`com.da.util.polygon_offset`), and **Generalized Polygon Subdivider** (`com.da.util.polygon_subdivide`) + initial `SubdivisionAlgorithm` nodes (**Grid**, **Recursive BSP**, **Street-Frontage Perimeter**, and **Voronoi**) — immediately enables multi-tower city blocks and seed-varied parcel layouts feeding Skyscrapers and Buildings.

@@ -1,0 +1,408 @@
+{
+  "$schema": "../schemas/graph.v1.schema.json",
+  "schema_version": "1.0.0",
+  "graph_id": "city_block_subdivision",
+  "name": "City Block — Pluggable Subdivision & Graded Terrain",
+  "description": "Showcases Phase U1 utility nodes: Polygon Primitive + 4 pluggable SubdivisionAlgorithm nodes routed through Random Chooser into Polygon Subdivider, grading an Eroded Landscape via Terrain Flatten and driving Skyscrapers, a Modular Building, and Botanical Forest exclusion.",
+  "seed": 2026,
+  "exposed_parameters": [
+    {
+      "id": "block_shape",
+      "label": "City Block Shape",
+      "target_node": "block_poly",
+      "target_param": "shape",
+      "group": "Urban Block"
+    },
+    {
+      "id": "edge_gap",
+      "label": "Parcel Edge Gap (m)",
+      "target_node": "subdivider_01",
+      "target_param": "edge_gap",
+      "group": "Urban Block"
+    },
+    {
+      "id": "blend_radius",
+      "label": "Terrain Grade Blend (m)",
+      "target_node": "flatten_01",
+      "target_param": "blend_radius",
+      "group": "Terrain"
+    },
+    {
+      "id": "tree_count",
+      "label": "Surrounding Forest Count",
+      "target_node": "forest_01",
+      "target_param": "scatter_count",
+      "group": "Vegetation"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "landscape_01",
+      "generator": "com.da.landscape.erosion",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 0,
+      "params": {
+        "size_x": 160.0,
+        "size_z": 160.0,
+        "resolution": 65,
+        "elevation_scale": 10.0,
+        "erosion_iterations": 4000,
+        "thermal_passes": 2,
+        "generate_water": false,
+        "water_level": 1.0
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 40.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_terrain"
+      }
+    },
+    {
+      "id": "block_poly",
+      "generator": "com.da.util.polygon_shape",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 5,
+      "params": {
+        "shape": "chamfered",
+        "center_x": 80.0,
+        "center_z": 80.0,
+        "width": 96.0,
+        "depth": 80.0,
+        "rotation_deg": 0.0,
+        "tags": "downtown,block"
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 240.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_subdiv"
+      }
+    },
+    {
+      "id": "algo_grid",
+      "generator": "com.da.algo.subdivide.grid",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 10,
+      "params": {
+        "mode": "count",
+        "rows": 2,
+        "cols": 2,
+        "jitter": 0.12,
+        "merge_chance": 0.0
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 430.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_algos"
+      }
+    },
+    {
+      "id": "algo_bsp",
+      "generator": "com.da.algo.subdivide.bsp",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 20,
+      "params": {
+        "min_width": 26.0,
+        "min_area": 650.0,
+        "max_depth": 3,
+        "split_ratio_min": 0.38,
+        "split_ratio_max": 0.62,
+        "prefer_longest_axis": true
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 540.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_algos"
+      }
+    },
+    {
+      "id": "algo_perimeter",
+      "generator": "com.da.algo.subdivide.perimeter",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 30,
+      "params": {
+        "lot_width_min": 28.0,
+        "lot_width_max": 44.0,
+        "lot_depth": 26.0,
+        "emit_courtyard": true,
+        "courtyard_inset": 2.0
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 650.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_algos"
+      }
+    },
+    {
+      "id": "algo_voronoi",
+      "generator": "com.da.algo.subdivide.voronoi",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 40,
+      "params": {
+        "cell_count": 5,
+        "lloyd_relaxation": 2
+      },
+      "ui": {
+        "x": 40.0,
+        "y": 760.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_algos"
+      }
+    },
+    {
+      "id": "algo_chooser",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 50,
+      "params": {
+        "weights": "1, 1.5, 1, 1"
+      },
+      "ui": {
+        "x": 340.0,
+        "y": 560.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_algos"
+      }
+    },
+    {
+      "id": "subdivider_01",
+      "generator": "com.da.util.polygon_subdivide",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 60,
+      "params": {
+        "outer_margin": 2.5,
+        "edge_gap": 4.0,
+        "min_area": 120.0,
+        "max_lots": 12
+      },
+      "ui": {
+        "x": 640.0,
+        "y": 290.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_subdiv"
+      }
+    },
+    {
+      "id": "flatten_01",
+      "generator": "com.da.util.terrain_flatten",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 70,
+      "params": {
+        "blend_radius": 10.0,
+        "elevation_mode": "average",
+        "elevation_offset": 0.0
+      },
+      "ui": {
+        "x": 640.0,
+        "y": 40.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_terrain"
+      }
+    },
+    {
+      "id": "tower_a",
+      "generator": "com.da.building.skyscraper",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 100,
+      "params": {
+        "total_floors": 24,
+        "floor_height": 3.8,
+        "footprint_style": "auto",
+        "profile_style": "auto",
+        "facade_style": "auto",
+        "crown_style": "auto"
+      },
+      "ui": {
+        "x": 980.0,
+        "y": 60.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_buildings"
+      }
+    },
+    {
+      "id": "tower_b",
+      "generator": "com.da.building.skyscraper",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 200,
+      "params": {
+        "total_floors": 16,
+        "floor_height": 3.6,
+        "footprint_style": "auto",
+        "profile_style": "auto",
+        "facade_style": "auto",
+        "crown_style": "auto"
+      },
+      "ui": {
+        "x": 980.0,
+        "y": 280.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_buildings"
+      }
+    },
+    {
+      "id": "midrise_c",
+      "generator": "com.da.building.modular",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 300,
+      "params": {
+        "floors": 3,
+        "floor_height": 3.2,
+        "roof_style": "flat"
+      },
+      "ui": {
+        "x": 980.0,
+        "y": 500.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_buildings"
+      }
+    },
+    {
+      "id": "forest_01",
+      "generator": "com.da.plant.vegetation",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 400,
+      "params": {
+        "species": "oak",
+        "age": 1.0,
+        "branch_levels": 3,
+        "leaf_density": 1.0,
+        "scatter_count": 32,
+        "min_spacing": 8.0,
+        "min_elevation": 0.5,
+        "max_elevation": 30.0
+      },
+      "ui": {
+        "x": 980.0,
+        "y": 690.0,
+        "width": 240.0,
+        "collapsed": false,
+        "group_id": "grp_terrain"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_alg_1",
+      "from": { "node": "algo_grid", "port": "algorithm" },
+      "to": { "node": "algo_chooser", "port": "options" }
+    },
+    {
+      "id": "e_alg_2",
+      "from": { "node": "algo_bsp", "port": "algorithm" },
+      "to": { "node": "algo_chooser", "port": "options" }
+    },
+    {
+      "id": "e_alg_3",
+      "from": { "node": "algo_perimeter", "port": "algorithm" },
+      "to": { "node": "algo_chooser", "port": "options" }
+    },
+    {
+      "id": "e_alg_4",
+      "from": { "node": "algo_voronoi", "port": "algorithm" },
+      "to": { "node": "algo_chooser", "port": "options" }
+    },
+    {
+      "id": "e_block_sub",
+      "from": { "node": "block_poly", "port": "polygon" },
+      "to": { "node": "subdivider_01", "port": "polygon" }
+    },
+    {
+      "id": "e_algo_sub",
+      "from": { "node": "algo_chooser", "port": "selected" },
+      "to": { "node": "subdivider_01", "port": "algorithm" }
+    },
+    {
+      "id": "e_hf_flat",
+      "from": { "node": "landscape_01", "port": "heightfield" },
+      "to": { "node": "flatten_01", "port": "terrain" }
+    },
+    {
+      "id": "e_lots_flat",
+      "from": { "node": "subdivider_01", "port": "lots" },
+      "to": { "node": "flatten_01", "port": "footprints" }
+    },
+    {
+      "id": "e_t_a_hf",
+      "from": { "node": "flatten_01", "port": "heightfield" },
+      "to": { "node": "tower_a", "port": "terrain" }
+    },
+    {
+      "id": "e_t_a_lot",
+      "from": { "node": "subdivider_01", "port": "lot_0" },
+      "to": { "node": "tower_a", "port": "lot_footprint" }
+    },
+    {
+      "id": "e_t_b_hf",
+      "from": { "node": "flatten_01", "port": "heightfield" },
+      "to": { "node": "tower_b", "port": "terrain" }
+    },
+    {
+      "id": "e_t_b_lot",
+      "from": { "node": "subdivider_01", "port": "lot_1" },
+      "to": { "node": "tower_b", "port": "lot_footprint" }
+    },
+    {
+      "id": "e_m_c_hf",
+      "from": { "node": "flatten_01", "port": "heightfield" },
+      "to": { "node": "midrise_c", "port": "terrain" }
+    },
+    {
+      "id": "e_m_c_lot",
+      "from": { "node": "subdivider_01", "port": "lot_2" },
+      "to": { "node": "midrise_c", "port": "footprint" }
+    },
+    {
+      "id": "e_f_hf",
+      "from": { "node": "flatten_01", "port": "heightfield" },
+      "to": { "node": "forest_01", "port": "terrain" }
+    },
+    {
+      "id": "e_f_mask",
+      "from": { "node": "subdivider_01", "port": "edge_mask" },
+      "to": { "node": "forest_01", "port": "exclusion_mask" }
+    }
+  ],
+  "outputs": [
+    { "node": "flatten_01", "port": "scene", "layer": "terrain" },
+    { "node": "subdivider_01", "port": "scene", "layer": "lots" },
+    { "node": "tower_a", "port": "scene", "layer": "buildings" },
+    { "node": "tower_b", "port": "scene", "layer": "buildings" },
+    { "node": "midrise_c", "port": "scene", "layer": "buildings" },
+    { "node": "forest_01", "port": "scene", "layer": "vegetation" }
+  ],
+  "groups": [
+    { "id": "grp_terrain", "label": "Terrain & Grading", "color": "#2E7D32", "x": 16, "y": 12, "w": 890, "h": 200 },
+    { "id": "grp_subdiv", "label": "City Block Subdivision", "color": "#EF6C00", "x": 16, "y": 218, "w": 890, "h": 195 },
+    { "id": "grp_algos", "label": "Pluggable Subdivision Algorithms", "color": "#6A1B9A", "x": 16, "y": 418, "w": 590, "h": 450 },
+    { "id": "grp_buildings", "label": "Parcel Buildings", "color": "#1565C0", "x": 950, "y": 30, "w": 300, "h": 635 }
+  ]
+}

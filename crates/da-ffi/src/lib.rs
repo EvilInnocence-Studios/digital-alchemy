@@ -203,6 +203,9 @@ pub unsafe extern "C" fn da_engine_create(
         engine.registry_mut().register(Arc::new(LandscapeGenerator));
         engine.registry_mut().register(Arc::new(BuildingGenerator));
         engine.registry_mut().register(Arc::new(RoomGenerator));
+        for g in da_gen_util::utility_generators() {
+            engine.registry_mut().register(g);
+        }
 
         if !plugin_dir_utf8.is_null() {
             match unsafe { read_c_str(plugin_dir_utf8) } {
@@ -452,7 +455,7 @@ pub unsafe extern "C" fn da_execute_graph_json(
                     host_inputs.insert(k, PortData::AssetCatalog(Arc::new(v)));
                 }
                 for (k, v) in env.polygons_2d {
-                    host_inputs.insert(k, PortData::Polygon2D(Arc::new(v)));
+                    host_inputs.insert(k, PortData::Polygon2D(Arc::new(da_ir::Polygon2DData::from(v))));
                 }
                 for (k, v) in env.curve_sets {
                     host_inputs.insert(k, PortData::CurveSet(Arc::new(v)));
