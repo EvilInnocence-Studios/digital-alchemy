@@ -116,6 +116,8 @@ pub struct NodeUiState {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
 }
 
 /// Directed data connection between a node output (or host binding) and a node input port.

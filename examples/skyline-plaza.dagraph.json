@@ -3,16 +3,9 @@
   "schema_version": "1.0.0",
   "graph_id": "skyline_plaza",
   "name": "Twin-Tower Skyline & Parkland",
-  "description": "Multi-tower urban skyline seated on terrain: an Art Deco setback spire tower beside a cantilevered glass high-rise, surrounded by parkland trees that automatically respect both lots' exclusion masks.",
+  "description": "Multi-tower urban skyline seated on terrain: shared pools of independent Profile, Facade, and Crown style nodes feed per-tower Random Choosers so each tower picks its own silhouette, facade, and crown, surrounded by parkland trees respecting both lots' exclusion masks.",
   "seed": 4242,
   "exposed_parameters": [
-    {
-      "id": "tower_a_profile",
-      "label": "Landmark Tower Profile",
-      "target_node": "tower_landmark",
-      "target_param": "profile_style",
-      "group": "Landmark Tower"
-    },
     {
       "id": "tower_a_floors",
       "label": "Landmark Floors",
@@ -21,17 +14,10 @@
       "group": "Landmark Tower"
     },
     {
-      "id": "tower_b_profile",
-      "label": "Modern Tower Profile",
+      "id": "tower_b_floors",
+      "label": "Modern Tower Floors",
       "target_node": "tower_modern",
-      "target_param": "profile_style",
-      "group": "Modern Tower"
-    },
-    {
-      "id": "tower_b_facade",
-      "label": "Modern Facade Style",
-      "target_node": "tower_modern",
-      "target_param": "facade_style",
+      "target_param": "total_floors",
       "group": "Modern Tower"
     },
     {
@@ -59,13 +45,169 @@
         "generate_water": true,
         "water_level": 0.6
       },
-      "ui": {
-        "x": 50.0,
-        "y": 180.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_site"
-      }
+      "ui": { "x": 40.0, "y": 40.0, "width": 268.0, "collapsed": false, "group_id": "grp_site" }
+    },
+    {
+      "id": "prof_deco",
+      "generator": "com.da.skyscraper.profile.setback_art_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 1,
+      "params": { "tier_count": 5, "setback_strength": 0.24 },
+      "ui": { "x": 40.0, "y": 320.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "prof_tapered",
+      "generator": "com.da.skyscraper.profile.tapered_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 2,
+      "params": { "tier_count": 4, "setback_strength": 0.20 },
+      "ui": { "x": 40.0, "y": 410.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "prof_cantilever",
+      "generator": "com.da.skyscraper.profile.cantilever_shift",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 3,
+      "params": { "tier_count": 4, "setback_strength": 0.22 },
+      "ui": { "x": 40.0, "y": 500.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "prof_twisted",
+      "generator": "com.da.skyscraper.profile.twisted_sculptural",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 4,
+      "params": { "tier_count": 5, "twist_total_deg": 38.0 },
+      "ui": { "x": 40.0, "y": 590.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "fac_glass",
+      "generator": "com.da.skyscraper.facade.glass_curtain",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 11,
+      "params": { "bay_width": 3.4 },
+      "ui": { "x": 40.0, "y": 710.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "fac_deco",
+      "generator": "com.da.skyscraper.facade.art_deco_stone",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 12,
+      "params": { "bay_width": 3.0 },
+      "ui": { "x": 40.0, "y": 800.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "fac_diagrid",
+      "generator": "com.da.skyscraper.facade.diagrid_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 13,
+      "params": { "bay_width": 4.0 },
+      "ui": { "x": 40.0, "y": 890.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "fac_brutalist",
+      "generator": "com.da.skyscraper.facade.brutalist_grid",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 14,
+      "params": { "bay_width": 3.6 },
+      "ui": { "x": 40.0, "y": 980.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "crn_spire",
+      "generator": "com.da.skyscraper.crown.spire",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 21,
+      "params": { "spire_height": 28.0 },
+      "ui": { "x": 40.0, "y": 1100.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "crn_deco",
+      "generator": "com.da.skyscraper.crown.stepped_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 22,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1190.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "crn_sloped",
+      "generator": "com.da.skyscraper.crown.sloped_glass",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 23,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1280.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "crn_helipad",
+      "generator": "com.da.skyscraper.crown.helipad",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 24,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1370.0, "width": 268.0, "collapsed": true, "group_id": "grp_styles" }
+    },
+    {
+      "id": "prof_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 101,
+      "params": {},
+      "ui": { "x": 400.0, "y": 320.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
+    },
+    {
+      "id": "fac_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 102,
+      "params": {},
+      "ui": { "x": 400.0, "y": 420.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
+    },
+    {
+      "id": "crn_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 103,
+      "params": {},
+      "ui": { "x": 400.0, "y": 520.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
+    },
+    {
+      "id": "prof_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 201,
+      "params": {},
+      "ui": { "x": 400.0, "y": 820.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
+    },
+    {
+      "id": "fac_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 202,
+      "params": {},
+      "ui": { "x": 400.0, "y": 920.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
+    },
+    {
+      "id": "crn_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 203,
+      "params": {},
+      "ui": { "x": 400.0, "y": 1020.0, "width": 268.0, "collapsed": true, "group_id": "grp_choosers" }
     },
     {
       "id": "tower_landmark",
@@ -83,25 +225,12 @@
         "footprint_style": "auto",
         "total_floors": 52,
         "floor_height": 3.6,
-        "tier_count": 5,
-        "setback_strength": 0.24,
-        "profile_style": "auto",
-        "mechanical_interval": 16,
-        "facade_style": "auto",
-        "bay_width": 3.8,
-        "crown_style": "auto",
         "enable_landscaping": true,
         "include_water_feature": true,
         "tree_density": 0.55,
         "enable_terrace_greenery": true
       },
-      "ui": {
-        "x": 380.0,
-        "y": 60.0,
-        "width": 260.0,
-        "collapsed": false,
-        "group_id": "grp_towers"
-      }
+      "ui": { "x": 760.0, "y": 240.0, "width": 268.0, "collapsed": false, "group_id": "grp_towers" }
     },
     {
       "id": "tower_modern",
@@ -119,25 +248,12 @@
         "footprint_style": "auto",
         "total_floors": 38,
         "floor_height": 3.8,
-        "tier_count": 4,
-        "setback_strength": 0.22,
-        "profile_style": "auto",
-        "mechanical_interval": 14,
-        "facade_style": "auto",
-        "bay_width": 4.2,
-        "crown_style": "auto",
         "enable_landscaping": true,
         "include_water_feature": false,
         "tree_density": 0.65,
         "enable_terrace_greenery": true
       },
-      "ui": {
-        "x": 380.0,
-        "y": 320.0,
-        "width": 260.0,
-        "collapsed": false,
-        "group_id": "grp_towers"
-      }
+      "ui": { "x": 760.0, "y": 720.0, "width": 268.0, "collapsed": false, "group_id": "grp_towers" }
     },
     {
       "id": "park_trees",
@@ -155,41 +271,45 @@
         "min_elevation": 0.9,
         "max_elevation": 10.0
       },
-      "ui": {
-        "x": 740.0,
-        "y": 190.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_site"
-      }
+      "ui": { "x": 1120.0, "y": 460.0, "width": 268.0, "collapsed": false, "group_id": "grp_site" }
     }
   ],
   "edges": [
-    {
-      "id": "e1",
-      "from": { "node": "terrain_01", "port": "heightfield" },
-      "to": { "node": "tower_landmark", "port": "terrain" }
-    },
-    {
-      "id": "e2",
-      "from": { "node": "terrain_01", "port": "heightfield" },
-      "to": { "node": "tower_modern", "port": "terrain" }
-    },
-    {
-      "id": "e3",
-      "from": { "node": "terrain_01", "port": "heightfield" },
-      "to": { "node": "park_trees", "port": "terrain" }
-    },
-    {
-      "id": "e4",
-      "from": { "node": "tower_landmark", "port": "exclusion_mask" },
-      "to": { "node": "park_trees", "port": "exclusion_mask" }
-    },
-    {
-      "id": "e5",
-      "from": { "node": "tower_modern", "port": "exclusion_mask" },
-      "to": { "node": "park_trees", "port": "exclusion_mask" }
-    }
+    { "id": "e1", "from": { "node": "terrain_01", "port": "heightfield" }, "to": { "node": "tower_landmark", "port": "terrain" } },
+    { "id": "e2", "from": { "node": "terrain_01", "port": "heightfield" }, "to": { "node": "tower_modern", "port": "terrain" } },
+    { "id": "e3", "from": { "node": "terrain_01", "port": "heightfield" }, "to": { "node": "park_trees", "port": "terrain" } },
+    { "id": "e4", "from": { "node": "tower_landmark", "port": "exclusion_mask" }, "to": { "node": "park_trees", "port": "exclusion_mask" } },
+    { "id": "e5", "from": { "node": "tower_modern", "port": "exclusion_mask" }, "to": { "node": "park_trees", "port": "exclusion_mask" } },
+    { "id": "epa1", "from": { "node": "prof_deco", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa2", "from": { "node": "prof_tapered", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa3", "from": { "node": "prof_cantilever", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa4", "from": { "node": "prof_twisted", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa_out", "from": { "node": "prof_choose_a", "port": "selected" }, "to": { "node": "tower_landmark", "port": "profile" } },
+    { "id": "efa1", "from": { "node": "fac_glass", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa2", "from": { "node": "fac_deco", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa3", "from": { "node": "fac_diagrid", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa4", "from": { "node": "fac_brutalist", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa_out", "from": { "node": "fac_choose_a", "port": "selected" }, "to": { "node": "tower_landmark", "port": "facade" } },
+    { "id": "eca1", "from": { "node": "crn_spire", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca2", "from": { "node": "crn_deco", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca3", "from": { "node": "crn_sloped", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca4", "from": { "node": "crn_helipad", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca_out", "from": { "node": "crn_choose_a", "port": "selected" }, "to": { "node": "tower_landmark", "port": "crown" } },
+    { "id": "epb1", "from": { "node": "prof_deco", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb2", "from": { "node": "prof_tapered", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb3", "from": { "node": "prof_cantilever", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb4", "from": { "node": "prof_twisted", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb_out", "from": { "node": "prof_choose_b", "port": "selected" }, "to": { "node": "tower_modern", "port": "profile" } },
+    { "id": "efb1", "from": { "node": "fac_glass", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb2", "from": { "node": "fac_deco", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb3", "from": { "node": "fac_diagrid", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb4", "from": { "node": "fac_brutalist", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb_out", "from": { "node": "fac_choose_b", "port": "selected" }, "to": { "node": "tower_modern", "port": "facade" } },
+    { "id": "ecb1", "from": { "node": "crn_spire", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb2", "from": { "node": "crn_deco", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb3", "from": { "node": "crn_sloped", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb4", "from": { "node": "crn_helipad", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb_out", "from": { "node": "crn_choose_b", "port": "selected" }, "to": { "node": "tower_modern", "port": "crown" } }
   ],
   "outputs": [
     { "node": "terrain_01", "port": "scene", "layer": "landscape" },
@@ -198,23 +318,9 @@
     { "node": "park_trees", "port": "scene", "layer": "vegetation" }
   ],
   "groups": [
-    {
-      "id": "grp_site",
-      "label": "Terrain & Parkland",
-      "color": "#2E7D32",
-      "x": 20,
-      "y": 20,
-      "w": 990,
-      "h": 540
-    },
-    {
-      "id": "grp_towers",
-      "label": "High-Rise Skyline",
-      "color": "#1565C0",
-      "x": 350,
-      "y": 30,
-      "w": 320,
-      "h": 510
-    }
+    { "id": "grp_site", "label": "Terrain & Parkland", "color": "#2E7D32", "x": 16, "y": 10, "w": 1400, "h": 270 },
+    { "id": "grp_styles", "label": "Shared Skyscraper Style Pools", "color": "#EA580C", "x": 16, "y": 290, "w": 320, "h": 1170 },
+    { "id": "grp_choosers", "label": "Per-Tower Random Choosers", "color": "#7C3AED", "x": 370, "y": 290, "w": 325, "h": 830 },
+    { "id": "grp_towers", "label": "High-Rise Skyline", "color": "#1565C0", "x": 730, "y": 210, "w": 330, "h": 890 }
   ]
 }

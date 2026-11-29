@@ -11,6 +11,8 @@ mod massing;
 
 use std::collections::BTreeMap;
 
+use serde::Deserialize;
+
 use da_ir::{
     FloorplanGraphData, MaterialDef, NodePayload, PortalDef, PortalKind, RoomDef, SceneIr,
     SceneNode, Transform,
@@ -31,6 +33,43 @@ use crate::massing::{
     MaterialSlots, SkyscraperConfig, build_massing_and_crown_meshes, build_tower_tiers,
     generate_building_footprint,
 };
+
+pub const PROFILE_STYLE_MIME: &str = "da.skyscraper.profile";
+pub const FACADE_STYLE_MIME: &str = "da.skyscraper.facade";
+pub const CROWN_STYLE_MIME: &str = "da.skyscraper.crown";
+
+#[derive(Debug, Clone, Deserialize)]
+struct ProfileStylePayload {
+    style: String,
+    #[serde(default)]
+    tier_count: Option<i64>,
+    #[serde(default)]
+    setback_strength: Option<f32>,
+    #[serde(default)]
+    twist_total_deg: Option<f32>,
+    #[serde(default)]
+    mechanical_interval: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct FacadeStylePayload {
+    style: String,
+    #[serde(default)]
+    bay_width: Option<f32>,
+    #[serde(default)]
+    glass_material: Option<String>,
+    #[serde(default)]
+    structure_material: Option<String>,
+    #[serde(default)]
+    metal_material: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct CrownStylePayload {
+    style: String,
+    #[serde(default)]
+    spire_height: Option<f32>,
+}
 
 #[derive(Default)]
 pub struct SkyscraperGenerator;
@@ -95,6 +134,48 @@ impl WasmGenerator for SkyscraperGenerator {
                     ),
                     default_param: None,
                     fallback_params: vec![],
+                },
+                InputPortSpec {
+                    name: "profile".to_string(),
+                    port_type: PortType::Custom(PROFILE_STYLE_MIME.to_string()),
+                    required: false,
+                    cardinality: PortCardinality::Single,
+                    description: Some(
+                        "Optional Skyscraper Profile style node (or Random Chooser) overriding vertical silhouette & tier parameters"
+                            .to_string(),
+                    ),
+                    default_param: None,
+                    fallback_params: vec![
+                        "profile_style".to_string(),
+                        "tier_count".to_string(),
+                        "setback_strength".to_string(),
+                        "twist_total_deg".to_string(),
+                        "mechanical_interval".to_string(),
+                    ],
+                },
+                InputPortSpec {
+                    name: "facade".to_string(),
+                    port_type: PortType::Custom(FACADE_STYLE_MIME.to_string()),
+                    required: false,
+                    cardinality: PortCardinality::Single,
+                    description: Some(
+                        "Optional Skyscraper Facade style node (or Random Chooser) overriding facade system & bay width"
+                            .to_string(),
+                    ),
+                    default_param: None,
+                    fallback_params: vec!["facade_style".to_string(), "bay_width".to_string()],
+                },
+                InputPortSpec {
+                    name: "crown".to_string(),
+                    port_type: PortType::Custom(CROWN_STYLE_MIME.to_string()),
+                    required: false,
+                    cardinality: PortCardinality::Single,
+                    description: Some(
+                        "Optional Skyscraper Crown style node (or Random Chooser) overriding rooftop crown & spire height"
+                            .to_string(),
+                    ),
+                    default_param: None,
+                    fallback_params: vec!["crown_style".to_string(), "spire_height".to_string()],
                 },
             ],
             outputs: vec![
@@ -342,8 +423,58 @@ impl WasmGenerator for SkyscraperGenerator {
             (0.18, 0.6)
         };
 
+        // Read optional wired Profile, Facade, and Crown style nodes before falling back to inline params.
+        let wired_profile = inputs.get("profile").and_then(|v| v.first()).and_then(|d| match d {
+            WirePortData::Custom { mime, bytes, .. } if mime == PROFILE_STYLE_MIME => {
+                serde_json::from_slice::<ProfileStylePayload>(bytes).ok()
+            }
+            WirePortData::Param {
+                value: ParamValue::String(s),
+                ..
+            } => Some(ProfileStylePayload {
+                style: s.clone(),
+                tier_count: None,
+                setback_strength: None,
+                twist_total_deg: None,
+                mechanical_interval: None,
+            }),
+            _ => None,
+        });
+        let wired_facade = inputs.get("facade").and_then(|v| v.first()).and_then(|d| match d {
+            WirePortData::Custom { mime, bytes, .. } if mime == FACADE_STYLE_MIME => {
+                serde_json::from_slice::<FacadeStylePayload>(bytes).ok()
+            }
+            WirePortData::Param {
+                value: ParamValue::String(s),
+                ..
+            } => Some(FacadeStylePayload {
+                style: s.clone(),
+                bay_width: None,
+                glass_material: None,
+                structure_material: None,
+                metal_material: None,
+            }),
+            _ => None,
+        });
+        let wired_crown = inputs.get("crown").and_then(|v| v.first()).and_then(|d| match d {
+            WirePortData::Custom { mime, bytes, .. } if mime == CROWN_STYLE_MIME => {
+                serde_json::from_slice::<CrownStylePayload>(bytes).ok()
+            }
+            WirePortData::Param {
+                value: ParamValue::String(s),
+                ..
+            } => Some(CrownStylePayload {
+                style: s.clone(),
+                spire_height: None,
+            }),
+            _ => None,
+        });
+
         let mut style_rng = ctx.seed.derive_str("style").into_rng();
-        let raw_profile = get_str(params, "profile_style", "auto");
+        let raw_profile = wired_profile
+            .as_ref()
+            .map(|p| p.style.as_str())
+            .unwrap_or_else(|| get_str(params, "profile_style", "auto"));
         let resolved_profile = if raw_profile == "auto" {
             let choices = [
                 "setback_art_deco",
@@ -357,14 +488,20 @@ impl WasmGenerator for SkyscraperGenerator {
         } else {
             raw_profile
         };
-        let raw_facade = get_str(params, "facade_style", "auto");
+        let raw_facade = wired_facade
+            .as_ref()
+            .map(|f| f.style.as_str())
+            .unwrap_or_else(|| get_str(params, "facade_style", "auto"));
         let facade_style = if raw_facade == "auto" {
             let choices = ["glass_curtain", "art_deco_stone", "diagrid_modern", "brutalist_grid"];
             choices[style_rng.gen_range(0..choices.len())]
         } else {
             raw_facade
         };
-        let raw_crown = get_str(params, "crown_style", "auto");
+        let raw_crown = wired_crown
+            .as_ref()
+            .map(|c| c.style.as_str())
+            .unwrap_or_else(|| get_str(params, "crown_style", "auto"));
         let resolved_crown = if raw_crown == "auto" {
             let choices = ["flat_parapet", "stepped_deco", "sloped_glass", "spire", "helipad"];
             choices[style_rng.gen_range(0..choices.len())]
@@ -380,14 +517,50 @@ impl WasmGenerator for SkyscraperGenerator {
             total_floors: get_i64(params, "total_floors", 36).clamp(8, 120) as usize,
             floor_height: get_f32(params, "floor_height", 3.6).clamp(2.8, 5.5),
             profile_style: resolved_profile.to_string(),
-            tier_count: get_i64(params, "tier_count", 4).clamp(2, 6) as usize,
-            setback_strength: get_f32(params, "setback_strength", 0.22).clamp(0.05, 0.45),
-            twist_total_deg: get_f32(params, "twist_total_deg", 30.0).clamp(-90.0, 90.0),
-            mechanical_interval: get_i64(params, "mechanical_interval", 16).clamp(0, 40) as usize,
+            tier_count: wired_profile
+                .as_ref()
+                .and_then(|p| p.tier_count)
+                .unwrap_or_else(|| get_i64(params, "tier_count", 4))
+                .clamp(2, 6) as usize,
+            setback_strength: wired_profile
+                .as_ref()
+                .and_then(|p| p.setback_strength)
+                .unwrap_or_else(|| get_f32(params, "setback_strength", 0.22))
+                .clamp(0.05, 0.45),
+            twist_total_deg: wired_profile
+                .as_ref()
+                .and_then(|p| p.twist_total_deg)
+                .unwrap_or_else(|| get_f32(params, "twist_total_deg", 30.0))
+                .clamp(-90.0, 90.0),
+            mechanical_interval: wired_profile
+                .as_ref()
+                .and_then(|p| p.mechanical_interval)
+                .unwrap_or_else(|| get_i64(params, "mechanical_interval", 16))
+                .clamp(0, 40) as usize,
             crown_style: resolved_crown.to_string(),
-            spire_height: get_f32(params, "spire_height", 24.0).clamp(5.0, 80.0),
+            spire_height: wired_crown
+                .as_ref()
+                .and_then(|c| c.spire_height)
+                .unwrap_or_else(|| get_f32(params, "spire_height", 24.0))
+                .clamp(5.0, 80.0),
         };
-        let bay_width = get_f32(params, "bay_width", 2.8).clamp(1.8, 6.0);
+        let bay_width = wired_facade
+            .as_ref()
+            .and_then(|f| f.bay_width)
+            .unwrap_or_else(|| get_f32(params, "bay_width", 2.8))
+            .clamp(1.8, 6.0);
+        let glass_mat_slot = wired_facade
+            .as_ref()
+            .and_then(|f| f.glass_material.as_deref())
+            .unwrap_or_else(|| get_str(params, "glass_material", "skyscraper_glass_curtain"));
+        let structure_mat_slot = wired_facade
+            .as_ref()
+            .and_then(|f| f.structure_material.as_deref())
+            .unwrap_or_else(|| get_str(params, "structure_material", "skyscraper_stone_cladding"));
+        let metal_mat_slot = wired_facade
+            .as_ref()
+            .and_then(|f| f.metal_material.as_deref())
+            .unwrap_or_else(|| get_str(params, "metal_material", "skyscraper_dark_aluminum"));
         let enable_landscaping = get_bool(params, "enable_landscaping", true);
         let include_water_feature = get_bool(params, "include_water_feature", true);
         let tree_density = get_f32(params, "tree_density", 0.65);
@@ -410,20 +583,20 @@ impl WasmGenerator for SkyscraperGenerator {
         let mut scene = SceneIr::new();
         let mats = MaterialSlots {
             glass: scene.add_material(MaterialDef {
-                slot_name: get_str(params, "glass_material", "skyscraper_glass_curtain").to_string(),
+                slot_name: glass_mat_slot.to_string(),
                 base_color: [0.16, 0.30, 0.42, 0.94],
                 metallic: 0.25,
                 roughness: 0.09,
                 ..Default::default()
             }),
             structure: scene.add_material(MaterialDef {
-                slot_name: get_str(params, "structure_material", "skyscraper_stone_cladding").to_string(),
+                slot_name: structure_mat_slot.to_string(),
                 base_color: [0.74, 0.72, 0.69, 1.0],
                 roughness: 0.72,
                 ..Default::default()
             }),
             metal: scene.add_material(MaterialDef {
-                slot_name: get_str(params, "metal_material", "skyscraper_dark_aluminum").to_string(),
+                slot_name: metal_mat_slot.to_string(),
                 base_color: [0.24, 0.26, 0.30, 1.0],
                 metallic: 0.85,
                 roughness: 0.32,
@@ -956,5 +1129,64 @@ mod tests {
             "Expected auto profile_style to select >=3 distinct profiles across 12 seeds, got {:?}",
             profiles_seen
         );
+    }
+
+    #[test]
+    fn wired_profile_facade_and_crown_style_nodes_override_inline_params() {
+        let generator = SkyscraperGenerator;
+        let mut inputs = BTreeMap::new();
+        inputs.insert(
+            "profile".to_string(),
+            vec![WirePortData::Custom {
+                mime: PROFILE_STYLE_MIME.to_string(),
+                bytes: br#"{"style":"twisted_sculptural","tier_count":5,"twist_total_deg":45.0}"#
+                    .to_vec(),
+                tags: vec!["twisted_sculptural".to_string()],
+            }],
+        );
+        inputs.insert(
+            "facade".to_string(),
+            vec![WirePortData::Custom {
+                mime: FACADE_STYLE_MIME.to_string(),
+                bytes: br#"{"style":"diagrid_modern","bay_width":4.2}"#.to_vec(),
+                tags: vec!["diagrid_modern".to_string()],
+            }],
+        );
+        inputs.insert(
+            "crown".to_string(),
+            vec![WirePortData::Custom {
+                mime: CROWN_STYLE_MIME.to_string(),
+                bytes: br#"{"style":"helipad","spire_height":0.0}"#.to_vec(),
+                tags: vec!["helipad".to_string()],
+            }],
+        );
+
+        // Inline fallback params set to completely different styles — wired inputs must win!
+        let params = BTreeMap::from([
+            ("profile_style".to_string(), ParamValue::String("setback_art_deco".to_string())),
+            ("facade_style".to_string(), ParamValue::String("brutalist_grid".to_string())),
+            ("crown_style".to_string(), ParamValue::String("spire".to_string())),
+            ("total_floors".to_string(), ParamValue::Int(24)),
+            ("enable_landscaping".to_string(), ParamValue::Bool(false)),
+        ]);
+
+        let out = generator
+            .generate(
+                &inputs,
+                &params,
+                &PluginContext {
+                    node_id: "wired_tower".to_string(),
+                    seed: SeedStream::from_u64(55),
+                    lod: 0,
+                },
+            )
+            .unwrap();
+        let Some(WirePortData::SceneIr(sc)) = out.get("scene").and_then(|v| v.first()) else {
+            panic!("Missing scene");
+        };
+        sc.validate().unwrap();
+        assert_eq!(sc.nodes[0].tags.get("profile_style").map(String::as_str), Some("twisted_sculptural"));
+        assert_eq!(sc.nodes[0].tags.get("facade_style").map(String::as_str), Some("diagrid_modern"));
+        assert_eq!(sc.nodes[0].tags.get("crown_style").map(String::as_str), Some("helipad"));
     }
 }

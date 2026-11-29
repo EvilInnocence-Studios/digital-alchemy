@@ -90,6 +90,7 @@ interface EditorState {
   removeEdge: (edgeId: string) => void;
   commitNodePositions: (updates: Record<string, { x: number; y: number }>) => void;
   setNodeParam: (nodeId: string, paramId: string, value: ParamValue) => void;
+  setNodeLabel: (nodeId: string, label: string | null) => void;
   toggleNodeCollapsed: (nodeId: string) => void;
 
   undo: () => void;
@@ -631,6 +632,28 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       redoStack: [],
     });
     void get().revalidate();
+  },
+
+  setNodeLabel: (nodeId, label) => {
+    const { graph, activeSubgraphPath, undoStack } = get();
+    if (!graph) return;
+    const cleaned = label?.trim() || null;
+    const next = mutateActiveScope(graph, activeSubgraphPath, (scope) => {
+      const cloned = structuredClone(scope);
+      const target = cloned.nodes.find((n) => n.id === nodeId);
+      if (target) {
+        target.ui = {
+          ...(target.ui ?? { x: 80, y: 80, width: 268, collapsed: false }),
+          label: cleaned,
+        };
+      }
+      return cloned;
+    });
+    set({
+      graph: next,
+      undoStack: pushHistory(graph, undoStack),
+      redoStack: [],
+    });
   },
 
   toggleNodeCollapsed: (nodeId) => {

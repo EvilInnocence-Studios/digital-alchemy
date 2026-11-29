@@ -3,43 +3,15 @@
   "schema_version": "1.0.0",
   "graph_id": "downtown_skyscraper",
   "name": "Downtown Skyscraper & Urban Plaza",
-  "description": "Standalone high-rise tower generated from a city lot footprint with stepped vertical profile transitions, modular instanced facade bays, spire crown, street-level plaza landscaping, and sky-terrace greenery.",
+  "description": "Standalone high-rise tower whose Profile, Facade, and Crown styles are selected from independent style nodes via Random Choosers, with modular instanced facade bays, street-level plaza landscaping, and lobby interior.",
   "seed": 2048,
   "exposed_parameters": [
-    {
-      "id": "profile_style",
-      "label": "Vertical Profile Style",
-      "target_node": "tower_01",
-      "target_param": "profile_style",
-      "group": "Silhouette"
-    },
-    {
-      "id": "tier_count",
-      "label": "Profile Tier Count",
-      "target_node": "tower_01",
-      "target_param": "tier_count",
-      "group": "Silhouette"
-    },
     {
       "id": "total_floors",
       "label": "Total Floors",
       "target_node": "tower_01",
       "target_param": "total_floors",
       "group": "Silhouette"
-    },
-    {
-      "id": "facade_style",
-      "label": "Facade Style",
-      "target_node": "tower_01",
-      "target_param": "facade_style",
-      "group": "Architecture"
-    },
-    {
-      "id": "crown_style",
-      "label": "Crown Style",
-      "target_node": "tower_01",
-      "target_param": "crown_style",
-      "group": "Architecture"
     },
     {
       "id": "enable_landscaping",
@@ -68,6 +40,168 @@
   },
   "nodes": [
     {
+      "id": "prof_deco",
+      "generator": "com.da.skyscraper.profile.setback_art_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 1,
+      "params": { "tier_count": 4, "setback_strength": 0.24 },
+      "ui": { "x": 40.0, "y": 40.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "prof_tapered",
+      "generator": "com.da.skyscraper.profile.tapered_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 2,
+      "params": { "tier_count": 4, "setback_strength": 0.20 },
+      "ui": { "x": 40.0, "y": 135.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "prof_cantilever",
+      "generator": "com.da.skyscraper.profile.cantilever_shift",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 3,
+      "params": { "tier_count": 4, "setback_strength": 0.22 },
+      "ui": { "x": 40.0, "y": 230.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "prof_tubes",
+      "generator": "com.da.skyscraper.profile.bundled_tubes",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 4,
+      "params": { "tier_count": 5, "setback_strength": 0.24 },
+      "ui": { "x": 40.0, "y": 325.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "prof_twisted",
+      "generator": "com.da.skyscraper.profile.twisted_sculptural",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 5,
+      "params": { "tier_count": 5, "twist_total_deg": 40.0 },
+      "ui": { "x": 40.0, "y": 420.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "prof_mixed",
+      "generator": "com.da.skyscraper.profile.mixed",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 6,
+      "params": { "tier_count": 4, "twist_total_deg": 25.0 },
+      "ui": { "x": 40.0, "y": 515.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "profile_chooser",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 10,
+      "params": {},
+      "ui": { "x": 380.0, "y": 250.0, "width": 268.0, "collapsed": true, "group_id": "grp_profiles" }
+    },
+    {
+      "id": "fac_glass",
+      "generator": "com.da.skyscraper.facade.glass_curtain",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 21,
+      "params": { "bay_width": 3.4 },
+      "ui": { "x": 40.0, "y": 650.0, "width": 268.0, "collapsed": true, "group_id": "grp_facades" }
+    },
+    {
+      "id": "fac_deco",
+      "generator": "com.da.skyscraper.facade.art_deco_stone",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 22,
+      "params": { "bay_width": 3.0 },
+      "ui": { "x": 40.0, "y": 745.0, "width": 268.0, "collapsed": true, "group_id": "grp_facades" }
+    },
+    {
+      "id": "fac_diagrid",
+      "generator": "com.da.skyscraper.facade.diagrid_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 23,
+      "params": { "bay_width": 4.0 },
+      "ui": { "x": 40.0, "y": 840.0, "width": 268.0, "collapsed": true, "group_id": "grp_facades" }
+    },
+    {
+      "id": "fac_brutalist",
+      "generator": "com.da.skyscraper.facade.brutalist_grid",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 24,
+      "params": { "bay_width": 3.6 },
+      "ui": { "x": 40.0, "y": 935.0, "width": 268.0, "collapsed": true, "group_id": "grp_facades" }
+    },
+    {
+      "id": "facade_chooser",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 30,
+      "params": {},
+      "ui": { "x": 380.0, "y": 780.0, "width": 268.0, "collapsed": true, "group_id": "grp_facades" }
+    },
+    {
+      "id": "crn_parapet",
+      "generator": "com.da.skyscraper.crown.flat_parapet",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 41,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1070.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
+      "id": "crn_deco",
+      "generator": "com.da.skyscraper.crown.stepped_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 42,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1165.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
+      "id": "crn_sloped",
+      "generator": "com.da.skyscraper.crown.sloped_glass",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 43,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1260.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
+      "id": "crn_spire",
+      "generator": "com.da.skyscraper.crown.spire",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 44,
+      "params": { "spire_height": 28.0 },
+      "ui": { "x": 40.0, "y": 1355.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
+      "id": "crn_helipad",
+      "generator": "com.da.skyscraper.crown.helipad",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 45,
+      "params": {},
+      "ui": { "x": 40.0, "y": 1450.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
+      "id": "crown_chooser",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 50,
+      "params": {},
+      "ui": { "x": 380.0, "y": 1245.0, "width": 268.0, "collapsed": true, "group_id": "grp_crowns" }
+    },
+    {
       "id": "tower_01",
       "generator": "com.da.building.skyscraper",
       "version_req": "^0.1",
@@ -84,23 +218,15 @@
         "footprint_style": "auto",
         "total_floors": 46,
         "floor_height": 3.6,
-        "tier_count": 4,
-        "setback_strength": 0.24,
-        "profile_style": "auto",
-        "mechanical_interval": 16,
-        "facade_style": "auto",
-        "bay_width": 3.8,
-        "crown_style": "auto",
-        "spire_height": 28.0,
         "enable_landscaping": true,
         "include_water_feature": true,
         "tree_density": 0.65,
         "enable_terrace_greenery": true
       },
       "ui": {
-        "x": 140.0,
-        "y": 140.0,
-        "width": 260.0,
+        "x": 760.0,
+        "y": 680.0,
+        "width": 268.0,
         "collapsed": false,
         "group_id": "grp_tower"
       }
@@ -117,44 +243,45 @@
         "clutter_density": 0.4
       },
       "ui": {
-        "x": 490.0,
-        "y": 140.0,
-        "width": 240.0,
+        "x": 1110.0,
+        "y": 680.0,
+        "width": 268.0,
         "collapsed": false,
         "group_id": "grp_tower"
       }
     }
   ],
   "edges": [
-    {
-      "id": "e1",
-      "from": { "node": "tower_01", "port": "floorplan" },
-      "to": { "node": "lobby_interior", "port": "floorplan" }
-    },
-    {
-      "id": "e2",
-      "from": { "host_binding": "urban_props" },
-      "to": { "node": "tower_01", "port": "asset_catalog" }
-    },
-    {
-      "id": "e3",
-      "from": { "host_binding": "urban_props" },
-      "to": { "node": "lobby_interior", "port": "asset_catalog" }
-    }
+    { "id": "ep1", "from": { "node": "prof_deco", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep2", "from": { "node": "prof_tapered", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep3", "from": { "node": "prof_cantilever", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep4", "from": { "node": "prof_tubes", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep5", "from": { "node": "prof_twisted", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep6", "from": { "node": "prof_mixed", "port": "profile" }, "to": { "node": "profile_chooser", "port": "options" } },
+    { "id": "ep_out", "from": { "node": "profile_chooser", "port": "selected" }, "to": { "node": "tower_01", "port": "profile" } },
+    { "id": "ef1", "from": { "node": "fac_glass", "port": "facade" }, "to": { "node": "facade_chooser", "port": "options" } },
+    { "id": "ef2", "from": { "node": "fac_deco", "port": "facade" }, "to": { "node": "facade_chooser", "port": "options" } },
+    { "id": "ef3", "from": { "node": "fac_diagrid", "port": "facade" }, "to": { "node": "facade_chooser", "port": "options" } },
+    { "id": "ef4", "from": { "node": "fac_brutalist", "port": "facade" }, "to": { "node": "facade_chooser", "port": "options" } },
+    { "id": "ef_out", "from": { "node": "facade_chooser", "port": "selected" }, "to": { "node": "tower_01", "port": "facade" } },
+    { "id": "ec1", "from": { "node": "crn_parapet", "port": "crown" }, "to": { "node": "crown_chooser", "port": "options" } },
+    { "id": "ec2", "from": { "node": "crn_deco", "port": "crown" }, "to": { "node": "crown_chooser", "port": "options" } },
+    { "id": "ec3", "from": { "node": "crn_sloped", "port": "crown" }, "to": { "node": "crown_chooser", "port": "options" } },
+    { "id": "ec4", "from": { "node": "crn_spire", "port": "crown" }, "to": { "node": "crown_chooser", "port": "options" } },
+    { "id": "ec5", "from": { "node": "crn_helipad", "port": "crown" }, "to": { "node": "crown_chooser", "port": "options" } },
+    { "id": "ec_out", "from": { "node": "crown_chooser", "port": "selected" }, "to": { "node": "tower_01", "port": "crown" } },
+    { "id": "e1", "from": { "node": "tower_01", "port": "floorplan" }, "to": { "node": "lobby_interior", "port": "floorplan" } },
+    { "id": "e2", "from": { "host_binding": "urban_props" }, "to": { "node": "tower_01", "port": "asset_catalog" } },
+    { "id": "e3", "from": { "host_binding": "urban_props" }, "to": { "node": "lobby_interior", "port": "asset_catalog" } }
   ],
   "outputs": [
     { "node": "tower_01", "port": "scene", "layer": "buildings" },
     { "node": "lobby_interior", "port": "scene", "layer": "interiors" }
   ],
   "groups": [
-    {
-      "id": "grp_tower",
-      "label": "Downtown Skyscraper & Lobby",
-      "color": "#1565C0",
-      "x": 100,
-      "y": 80,
-      "w": 670,
-      "h": 280
-    }
+    { "id": "grp_profiles", "label": "Profile Styles -> Random Chooser", "color": "#0284C7", "x": 16, "y": 10, "w": 660, "h": 605 },
+    { "id": "grp_facades", "label": "Facade Styles -> Random Chooser", "color": "#EA580C", "x": 16, "y": 625, "w": 660, "h": 410 },
+    { "id": "grp_crowns", "label": "Crown Styles -> Random Chooser", "color": "#CA8A04", "x": 16, "y": 1045, "w": 660, "h": 500 },
+    { "id": "grp_tower", "label": "Downtown Skyscraper & Lobby", "color": "#1565C0", "x": 730, "y": 640, "w": 680, "h": 410 }
   ]
 }

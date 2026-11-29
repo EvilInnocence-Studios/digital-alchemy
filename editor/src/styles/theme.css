@@ -644,14 +644,38 @@ main.canvas-wrap.drop-target {
   font-size: 11px;
 }
 
+.da-node-title {
+  min-width: 0;
+  flex: 1;
+  cursor: text;
+}
+
 .da-node-hdr .nid {
   font-weight: 600;
   font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.da-node-hdr .nid-edit {
+  width: 100%;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 1px 5px;
+  background: #0f131b;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--text);
+  outline: none;
 }
 
 .da-node-hdr .ngen {
   font-size: 10px;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .da-node-ports {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Handle,
   Position,
@@ -34,9 +34,13 @@ export function DaNodeCard({ id, data, selected }: NodeProps<DaFlowNode>) {
   const { graphNode, manifest, hasError, connectedInputs } = data;
   const enterSubgraph = useEditorStore((s) => s.enterSubgraph);
   const setNodeParam = useEditorStore((s) => s.setNodeParam);
+  const setNodeLabel = useEditorStore((s) => s.setNodeLabel);
   const toggleNodeCollapsed = useEditorStore((s) => s.toggleNodeCollapsed);
   const updateNodeInternals = useUpdateNodeInternals();
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [editingLabel, setEditingLabel] = useState(false);
+  const [draftLabel, setDraftLabel] = useState("");
+  const labelInputRef = useRef<HTMLInputElement | null>(null);
 
   const inputs = manifest?.inputs ?? [];
   const outputs = manifest?.outputs ?? [];
@@ -44,6 +48,37 @@ export function DaNodeCard({ id, data, selected }: NodeProps<DaFlowNode>) {
   const isSub = isSubgraphGenerator(graphNode.generator);
   const defId = getSubgraphDefId(graphNode.generator);
   const collapsed = Boolean(graphNode.ui?.collapsed);
+
+  const friendlyName = manifest ? manifest.name : graphNode.generator;
+  const customLabel = graphNode.ui?.label?.trim() ?? "";
+  const hasCustomLabel = customLabel.length > 0 && customLabel !== friendlyName;
+  const displayLabel = hasCustomLabel ? customLabel : friendlyName;
+
+  useEffect(() => {
+    if (editingLabel && labelInputRef.current) {
+      labelInputRef.current.focus();
+      labelInputRef.current.select();
+    }
+  }, [editingLabel]);
+
+  const startEditingLabel = (ev: React.MouseEvent) => {
+    ev.stopPropagation();
+    setDraftLabel(displayLabel);
+    setEditingLabel(true);
+  };
+
+  const commitLabel = () => {
+    const trimmed = draftLabel.trim();
+    const next = trimmed.length === 0 || trimmed === friendlyName ? null : trimmed;
+    if ((graphNode.ui?.label ?? null) !== next) {
+      setNodeLabel(graphNode.id, next);
+    }
+    setEditingLabel(false);
+  };
+
+  const cancelLabel = () => {
+    setEditingLabel(false);
+  };
 
   const connectedSet = useMemo(() => new Set(connectedInputs), [connectedInputs]);
 
@@ -93,8 +128,8 @@ export function DaNodeCard({ id, data, selected }: NodeProps<DaFlowNode>) {
 
   const totalVisibleCount = basicParams.length + advancedParams.length;
 
-  // Keep React Flow handle coordinates synchronized whenever rows show/hide.
-  const layoutSig = `${collapsed ? 1 : 0}|${showAdvanced ? 1 : 0}|${connectedInputs.join(",")}|${basicParams
+  // Keep React Flow handle coordinates synchronized whenever rows or header height change.
+  const layoutSig = `${collapsed ? 1 : 0}|${showAdvanced ? 1 : 0}|${hasCustomLabel ? 1 : 0}|${connectedInputs.join(",")}|${basicParams
     .map((p) => p.id)
     .join(",")}|${advancedParams.map((p) => p.id).join(",")}`;
   useEffect(() => {
@@ -147,9 +182,39 @@ export function DaNodeCard({ id, data, selected }: NodeProps<DaFlowNode>) {
     >
       <div className="da-node-hdr">
         <div className="da-node-hdr-row">
-          <div style={{ minWidth: 0 }}>
-            <div className="nid">{graphNode.id}</div>
-            <div className="ngen">{manifest ? manifest.name : graphNode.generator}</div>
+          <div
+            className="da-node-title"
+            title="Double-click to rename node"
+            onDoubleClick={startEditingLabel}
+          >
+            {editingLabel ? (
+              <input
+                ref={labelInputRef}
+                type="text"
+                className="nid-edit nodrag nopan nowheel"
+                value={draftLabel}
+                placeholder={friendlyName}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onMouseDown={(ev) => ev.stopPropagation()}
+                onClick={(ev) => ev.stopPropagation()}
+                onDoubleClick={(ev) => ev.stopPropagation()}
+                onChange={(ev) => setDraftLabel(ev.target.value)}
+                onBlur={commitLabel}
+                onKeyDown={(ev) => {
+                  ev.stopPropagation();
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    commitLabel();
+                  } else if (ev.key === "Escape") {
+                    ev.preventDefault();
+                    cancelLabel();
+                  }
+                }}
+              />
+            ) : (
+              <div className="nid">{displayLabel}</div>
+            )}
+            {hasCustomLabel && <div className="ngen">{friendlyName}</div>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
             {isSub && defId && (

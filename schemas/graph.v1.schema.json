@@ -409,6 +409,12 @@
             "null"
           ]
         },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "width": {
           "type": [
             "number",

@@ -105,6 +105,7 @@ export interface NodeUiState {
   collapsed?: boolean;
   color?: string | null;
   group_id?: string | null;
+  label?: string | null;
 }
 
 export interface GraphNode {
@@ -283,6 +284,9 @@ export const PORT_COLORS: Record<string, string> = {
   Graph: "#2ec4b6",
   TagList: "#f472b6",
   SubdivisionAlgorithm: "#a78bfa",
+  "Custom:da.skyscraper.profile": "#38bdf8",
+  "Custom:da.skyscraper.facade": "#fb923c",
+  "Custom:da.skyscraper.crown": "#facc15",
   Bool: "#f87171",
   Int: "#38bdf8",
   Float: "#22d3ee",

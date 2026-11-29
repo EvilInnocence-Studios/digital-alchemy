@@ -278,7 +278,9 @@ export function InspectorPanel() {
         }}
       >
         <div className="section-title" style={{ marginBottom: 0 }}>
-          {node.id} — {manifest.name}
+          {node.ui?.label?.trim()
+            ? `${node.ui.label.trim()} — ${manifest.name}`
+            : manifest.name}
         </div>
         <button
           type="button"

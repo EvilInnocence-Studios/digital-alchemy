@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "graph_id": "city_block_subdivision",
   "name": "City Block — Pluggable Subdivision & Graded Terrain",
-  "description": "Showcases Phase U1 utility nodes: Polygon Primitive + 4 pluggable SubdivisionAlgorithm nodes routed through Random Chooser into Polygon Subdivider, grading an Eroded Landscape via Terrain Flatten and driving Skyscrapers, a Modular Building, and Botanical Forest exclusion.",
+  "description": "Showcases composable strategy nodes: Polygon Primitive + 4 SubdivisionAlgorithm nodes via Random Chooser into Polygon Subdivider, grading an Eroded Landscape via Terrain Flatten, and driving Skyscrapers whose Profile, Facade, and Crown styles are selected via Random Choosers.",
   "seed": 2026,
   "exposed_parameters": [
     {
@@ -52,13 +52,7 @@
         "generate_water": false,
         "water_level": 1.0
       },
-      "ui": {
-        "x": 40.0,
-        "y": 40.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_terrain"
-      }
+      "ui": { "x": 40.0, "y": 40.0, "width": 268.0, "collapsed": false, "group_id": "grp_terrain" }
     },
     {
       "id": "block_poly",
@@ -75,13 +69,7 @@
         "rotation_deg": 0.0,
         "tags": "downtown,block"
       },
-      "ui": {
-        "x": 40.0,
-        "y": 240.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_subdiv"
-      }
+      "ui": { "x": 40.0, "y": 290.0, "width": 268.0, "collapsed": false, "group_id": "grp_subdiv" }
     },
     {
       "id": "algo_grid",
@@ -89,20 +77,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 10,
-      "params": {
-        "mode": "count",
-        "rows": 2,
-        "cols": 2,
-        "jitter": 0.12,
-        "merge_chance": 0.0
-      },
-      "ui": {
-        "x": 40.0,
-        "y": 430.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_algos"
-      }
+      "params": { "mode": "count", "rows": 2, "cols": 2, "jitter": 0.12, "merge_chance": 0.0 },
+      "ui": { "x": 40.0, "y": 510.0, "width": 268.0, "collapsed": true, "group_id": "grp_algos" }
     },
     {
       "id": "algo_bsp",
@@ -110,21 +86,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 20,
-      "params": {
-        "min_width": 26.0,
-        "min_area": 650.0,
-        "max_depth": 3,
-        "split_ratio_min": 0.38,
-        "split_ratio_max": 0.62,
-        "prefer_longest_axis": true
-      },
-      "ui": {
-        "x": 40.0,
-        "y": 540.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_algos"
-      }
+      "params": { "min_width": 26.0, "min_area": 650.0, "max_depth": 3, "split_ratio_min": 0.38, "split_ratio_max": 0.62, "prefer_longest_axis": true },
+      "ui": { "x": 40.0, "y": 605.0, "width": 268.0, "collapsed": true, "group_id": "grp_algos" }
     },
     {
       "id": "algo_perimeter",
@@ -132,20 +95,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 30,
-      "params": {
-        "lot_width_min": 28.0,
-        "lot_width_max": 44.0,
-        "lot_depth": 26.0,
-        "emit_courtyard": true,
-        "courtyard_inset": 2.0
-      },
-      "ui": {
-        "x": 40.0,
-        "y": 650.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_algos"
-      }
+      "params": { "lot_width_min": 28.0, "lot_width_max": 44.0, "lot_depth": 26.0, "emit_courtyard": true, "courtyard_inset": 2.0 },
+      "ui": { "x": 40.0, "y": 700.0, "width": 268.0, "collapsed": true, "group_id": "grp_algos" }
     },
     {
       "id": "algo_voronoi",
@@ -153,17 +104,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 40,
-      "params": {
-        "cell_count": 5,
-        "lloyd_relaxation": 2
-      },
-      "ui": {
-        "x": 40.0,
-        "y": 760.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_algos"
-      }
+      "params": { "cell_count": 5, "lloyd_relaxation": 2 },
+      "ui": { "x": 40.0, "y": 795.0, "width": 268.0, "collapsed": true, "group_id": "grp_algos" }
     },
     {
       "id": "algo_chooser",
@@ -171,16 +113,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 50,
-      "params": {
-        "weights": "1, 1.5, 1, 1"
-      },
-      "ui": {
-        "x": 340.0,
-        "y": 560.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_algos"
-      }
+      "params": { "weights": "1, 1.5, 1, 1" },
+      "ui": { "x": 380.0, "y": 640.0, "width": 268.0, "collapsed": true, "group_id": "grp_algos" }
     },
     {
       "id": "subdivider_01",
@@ -188,19 +122,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 60,
-      "params": {
-        "outer_margin": 2.5,
-        "edge_gap": 4.0,
-        "min_area": 120.0,
-        "max_lots": 12
-      },
-      "ui": {
-        "x": 640.0,
-        "y": 290.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_subdiv"
-      }
+      "params": { "outer_margin": 2.5, "edge_gap": 4.0, "min_area": 120.0, "max_lots": 12 },
+      "ui": { "x": 720.0, "y": 330.0, "width": 268.0, "collapsed": false, "group_id": "grp_subdiv" }
     },
     {
       "id": "flatten_01",
@@ -208,18 +131,170 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 70,
-      "params": {
-        "blend_radius": 10.0,
-        "elevation_mode": "average",
-        "elevation_offset": 0.0
-      },
-      "ui": {
-        "x": 640.0,
-        "y": 40.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_terrain"
-      }
+      "params": { "blend_radius": 10.0, "elevation_mode": "average", "elevation_offset": 0.0 },
+      "ui": { "x": 720.0, "y": 40.0, "width": 268.0, "collapsed": false, "group_id": "grp_terrain" }
+    },
+    {
+      "id": "prof_deco",
+      "generator": "com.da.skyscraper.profile.setback_art_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 71,
+      "params": { "tier_count": 4 },
+      "ui": { "x": 40.0, "y": 950.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "prof_tapered",
+      "generator": "com.da.skyscraper.profile.tapered_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 72,
+      "params": { "tier_count": 4 },
+      "ui": { "x": 40.0, "y": 1040.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "prof_cantilever",
+      "generator": "com.da.skyscraper.profile.cantilever_shift",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 73,
+      "params": { "tier_count": 4 },
+      "ui": { "x": 40.0, "y": 1130.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "prof_twisted",
+      "generator": "com.da.skyscraper.profile.twisted_sculptural",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 74,
+      "params": { "tier_count": 4, "twist_total_deg": 35.0 },
+      "ui": { "x": 40.0, "y": 1220.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "fac_glass",
+      "generator": "com.da.skyscraper.facade.glass_curtain",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 75,
+      "params": { "bay_width": 3.4 },
+      "ui": { "x": 380.0, "y": 950.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "fac_deco",
+      "generator": "com.da.skyscraper.facade.art_deco_stone",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 76,
+      "params": { "bay_width": 3.0 },
+      "ui": { "x": 380.0, "y": 1040.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "fac_diagrid",
+      "generator": "com.da.skyscraper.facade.diagrid_modern",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 77,
+      "params": { "bay_width": 4.0 },
+      "ui": { "x": 380.0, "y": 1130.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "fac_brutalist",
+      "generator": "com.da.skyscraper.facade.brutalist_grid",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 78,
+      "params": { "bay_width": 3.6 },
+      "ui": { "x": 380.0, "y": 1220.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "crn_parapet",
+      "generator": "com.da.skyscraper.crown.flat_parapet",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 79,
+      "params": {},
+      "ui": { "x": 720.0, "y": 950.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "crn_deco",
+      "generator": "com.da.skyscraper.crown.stepped_deco",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 80,
+      "params": {},
+      "ui": { "x": 720.0, "y": 1040.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "crn_sloped",
+      "generator": "com.da.skyscraper.crown.sloped_glass",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 81,
+      "params": {},
+      "ui": { "x": 720.0, "y": 1130.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "crn_spire",
+      "generator": "com.da.skyscraper.crown.spire",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 82,
+      "params": { "spire_height": 22.0 },
+      "ui": { "x": 720.0, "y": 1220.0, "width": 268.0, "collapsed": true, "group_id": "grp_tower_styles" }
+    },
+    {
+      "id": "prof_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 111,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 120.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
+    },
+    {
+      "id": "fac_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 112,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 215.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
+    },
+    {
+      "id": "crn_choose_a",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 113,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 310.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
+    },
+    {
+      "id": "prof_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 211,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 460.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
+    },
+    {
+      "id": "fac_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 212,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 555.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
+    },
+    {
+      "id": "crn_choose_b",
+      "generator": "com.da.util.chooser",
+      "version_req": "^0.1",
+      "enabled": true,
+      "seed_offset": 213,
+      "params": {},
+      "ui": { "x": 1060.0, "y": 650.0, "width": 268.0, "collapsed": true, "group_id": "grp_buildings" }
     },
     {
       "id": "tower_a",
@@ -230,18 +305,9 @@
       "params": {
         "total_floors": 24,
         "floor_height": 3.8,
-        "footprint_style": "auto",
-        "profile_style": "auto",
-        "facade_style": "auto",
-        "crown_style": "auto"
+        "footprint_style": "auto"
       },
-      "ui": {
-        "x": 980.0,
-        "y": 60.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_buildings"
-      }
+      "ui": { "x": 1400.0, "y": 140.0, "width": 268.0, "collapsed": false, "group_id": "grp_buildings" }
     },
     {
       "id": "tower_b",
@@ -252,18 +318,9 @@
       "params": {
         "total_floors": 16,
         "floor_height": 3.6,
-        "footprint_style": "auto",
-        "profile_style": "auto",
-        "facade_style": "auto",
-        "crown_style": "auto"
+        "footprint_style": "auto"
       },
-      "ui": {
-        "x": 980.0,
-        "y": 280.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_buildings"
-      }
+      "ui": { "x": 1400.0, "y": 480.0, "width": 268.0, "collapsed": false, "group_id": "grp_buildings" }
     },
     {
       "id": "midrise_c",
@@ -271,18 +328,8 @@
       "version_req": "^0.1",
       "enabled": true,
       "seed_offset": 300,
-      "params": {
-        "floors": 3,
-        "floor_height": 3.2,
-        "roof_style": "flat"
-      },
-      "ui": {
-        "x": 980.0,
-        "y": 500.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_buildings"
-      }
+      "params": { "floors": 3, "floor_height": 3.2, "roof_style": "flat" },
+      "ui": { "x": 1400.0, "y": 810.0, "width": 268.0, "collapsed": false, "group_id": "grp_buildings" }
     },
     {
       "id": "forest_01",
@@ -300,96 +347,56 @@
         "min_elevation": 0.5,
         "max_elevation": 30.0
       },
-      "ui": {
-        "x": 980.0,
-        "y": 690.0,
-        "width": 240.0,
-        "collapsed": false,
-        "group_id": "grp_terrain"
-      }
+      "ui": { "x": 1400.0, "y": 1050.0, "width": 268.0, "collapsed": false, "group_id": "grp_terrain" }
     }
   ],
   "edges": [
-    {
-      "id": "e_alg_1",
-      "from": { "node": "algo_grid", "port": "algorithm" },
-      "to": { "node": "algo_chooser", "port": "options" }
-    },
-    {
-      "id": "e_alg_2",
-      "from": { "node": "algo_bsp", "port": "algorithm" },
-      "to": { "node": "algo_chooser", "port": "options" }
-    },
-    {
-      "id": "e_alg_3",
-      "from": { "node": "algo_perimeter", "port": "algorithm" },
-      "to": { "node": "algo_chooser", "port": "options" }
-    },
-    {
-      "id": "e_alg_4",
-      "from": { "node": "algo_voronoi", "port": "algorithm" },
-      "to": { "node": "algo_chooser", "port": "options" }
-    },
-    {
-      "id": "e_block_sub",
-      "from": { "node": "block_poly", "port": "polygon" },
-      "to": { "node": "subdivider_01", "port": "polygon" }
-    },
-    {
-      "id": "e_algo_sub",
-      "from": { "node": "algo_chooser", "port": "selected" },
-      "to": { "node": "subdivider_01", "port": "algorithm" }
-    },
-    {
-      "id": "e_hf_flat",
-      "from": { "node": "landscape_01", "port": "heightfield" },
-      "to": { "node": "flatten_01", "port": "terrain" }
-    },
-    {
-      "id": "e_lots_flat",
-      "from": { "node": "subdivider_01", "port": "lots" },
-      "to": { "node": "flatten_01", "port": "footprints" }
-    },
-    {
-      "id": "e_t_a_hf",
-      "from": { "node": "flatten_01", "port": "heightfield" },
-      "to": { "node": "tower_a", "port": "terrain" }
-    },
-    {
-      "id": "e_t_a_lot",
-      "from": { "node": "subdivider_01", "port": "lot_0" },
-      "to": { "node": "tower_a", "port": "lot_footprint" }
-    },
-    {
-      "id": "e_t_b_hf",
-      "from": { "node": "flatten_01", "port": "heightfield" },
-      "to": { "node": "tower_b", "port": "terrain" }
-    },
-    {
-      "id": "e_t_b_lot",
-      "from": { "node": "subdivider_01", "port": "lot_1" },
-      "to": { "node": "tower_b", "port": "lot_footprint" }
-    },
-    {
-      "id": "e_m_c_hf",
-      "from": { "node": "flatten_01", "port": "heightfield" },
-      "to": { "node": "midrise_c", "port": "terrain" }
-    },
-    {
-      "id": "e_m_c_lot",
-      "from": { "node": "subdivider_01", "port": "lot_2" },
-      "to": { "node": "midrise_c", "port": "footprint" }
-    },
-    {
-      "id": "e_f_hf",
-      "from": { "node": "flatten_01", "port": "heightfield" },
-      "to": { "node": "forest_01", "port": "terrain" }
-    },
-    {
-      "id": "e_f_mask",
-      "from": { "node": "subdivider_01", "port": "edge_mask" },
-      "to": { "node": "forest_01", "port": "exclusion_mask" }
-    }
+    { "id": "e_alg_1", "from": { "node": "algo_grid", "port": "algorithm" }, "to": { "node": "algo_chooser", "port": "options" } },
+    { "id": "e_alg_2", "from": { "node": "algo_bsp", "port": "algorithm" }, "to": { "node": "algo_chooser", "port": "options" } },
+    { "id": "e_alg_3", "from": { "node": "algo_perimeter", "port": "algorithm" }, "to": { "node": "algo_chooser", "port": "options" } },
+    { "id": "e_alg_4", "from": { "node": "algo_voronoi", "port": "algorithm" }, "to": { "node": "algo_chooser", "port": "options" } },
+    { "id": "e_block_sub", "from": { "node": "block_poly", "port": "polygon" }, "to": { "node": "subdivider_01", "port": "polygon" } },
+    { "id": "e_algo_sub", "from": { "node": "algo_chooser", "port": "selected" }, "to": { "node": "subdivider_01", "port": "algorithm" } },
+    { "id": "e_hf_flat", "from": { "node": "landscape_01", "port": "heightfield" }, "to": { "node": "flatten_01", "port": "terrain" } },
+    { "id": "e_lots_flat", "from": { "node": "subdivider_01", "port": "lots" }, "to": { "node": "flatten_01", "port": "footprints" } },
+    { "id": "e_t_a_hf", "from": { "node": "flatten_01", "port": "heightfield" }, "to": { "node": "tower_a", "port": "terrain" } },
+    { "id": "e_t_a_lot", "from": { "node": "subdivider_01", "port": "lot_0" }, "to": { "node": "tower_a", "port": "lot_footprint" } },
+    { "id": "e_t_b_hf", "from": { "node": "flatten_01", "port": "heightfield" }, "to": { "node": "tower_b", "port": "terrain" } },
+    { "id": "e_t_b_lot", "from": { "node": "subdivider_01", "port": "lot_1" }, "to": { "node": "tower_b", "port": "lot_footprint" } },
+    { "id": "e_m_c_hf", "from": { "node": "flatten_01", "port": "heightfield" }, "to": { "node": "midrise_c", "port": "terrain" } },
+    { "id": "e_m_c_lot", "from": { "node": "subdivider_01", "port": "lot_2" }, "to": { "node": "midrise_c", "port": "footprint" } },
+    { "id": "e_f_hf", "from": { "node": "flatten_01", "port": "heightfield" }, "to": { "node": "forest_01", "port": "terrain" } },
+    { "id": "e_f_mask", "from": { "node": "subdivider_01", "port": "edge_mask" }, "to": { "node": "forest_01", "port": "exclusion_mask" } },
+    { "id": "epa1", "from": { "node": "prof_deco", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa2", "from": { "node": "prof_tapered", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa3", "from": { "node": "prof_cantilever", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa4", "from": { "node": "prof_twisted", "port": "profile" }, "to": { "node": "prof_choose_a", "port": "options" } },
+    { "id": "epa_out", "from": { "node": "prof_choose_a", "port": "selected" }, "to": { "node": "tower_a", "port": "profile" } },
+    { "id": "efa1", "from": { "node": "fac_glass", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa2", "from": { "node": "fac_deco", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa3", "from": { "node": "fac_diagrid", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa4", "from": { "node": "fac_brutalist", "port": "facade" }, "to": { "node": "fac_choose_a", "port": "options" } },
+    { "id": "efa_out", "from": { "node": "fac_choose_a", "port": "selected" }, "to": { "node": "tower_a", "port": "facade" } },
+    { "id": "eca1", "from": { "node": "crn_parapet", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca2", "from": { "node": "crn_deco", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca3", "from": { "node": "crn_sloped", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca4", "from": { "node": "crn_spire", "port": "crown" }, "to": { "node": "crn_choose_a", "port": "options" } },
+    { "id": "eca_out", "from": { "node": "crn_choose_a", "port": "selected" }, "to": { "node": "tower_a", "port": "crown" } },
+    { "id": "epb1", "from": { "node": "prof_deco", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb2", "from": { "node": "prof_tapered", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb3", "from": { "node": "prof_cantilever", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb4", "from": { "node": "prof_twisted", "port": "profile" }, "to": { "node": "prof_choose_b", "port": "options" } },
+    { "id": "epb_out", "from": { "node": "prof_choose_b", "port": "selected" }, "to": { "node": "tower_b", "port": "profile" } },
+    { "id": "efb1", "from": { "node": "fac_glass", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb2", "from": { "node": "fac_deco", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb3", "from": { "node": "fac_diagrid", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb4", "from": { "node": "fac_brutalist", "port": "facade" }, "to": { "node": "fac_choose_b", "port": "options" } },
+    { "id": "efb_out", "from": { "node": "fac_choose_b", "port": "selected" }, "to": { "node": "tower_b", "port": "facade" } },
+    { "id": "ecb1", "from": { "node": "crn_parapet", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb2", "from": { "node": "crn_deco", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb3", "from": { "node": "crn_sloped", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb4", "from": { "node": "crn_spire", "port": "crown" }, "to": { "node": "crn_choose_b", "port": "options" } },
+    { "id": "ecb_out", "from": { "node": "crn_choose_b", "port": "selected" }, "to": { "node": "tower_b", "port": "crown" } }
   ],
   "outputs": [
     { "node": "flatten_01", "port": "scene", "layer": "terrain" },
@@ -400,9 +407,10 @@
     { "node": "forest_01", "port": "scene", "layer": "vegetation" }
   ],
   "groups": [
-    { "id": "grp_terrain", "label": "Terrain & Grading", "color": "#2E7D32", "x": 16, "y": 12, "w": 890, "h": 200 },
-    { "id": "grp_subdiv", "label": "City Block Subdivision", "color": "#EF6C00", "x": 16, "y": 218, "w": 890, "h": 195 },
-    { "id": "grp_algos", "label": "Pluggable Subdivision Algorithms", "color": "#6A1B9A", "x": 16, "y": 418, "w": 590, "h": 450 },
-    { "id": "grp_buildings", "label": "Parcel Buildings", "color": "#1565C0", "x": 950, "y": 30, "w": 300, "h": 635 }
+    { "id": "grp_terrain", "label": "Terrain & Grading", "color": "#2E7D32", "x": 16, "y": 10, "w": 990, "h": 240 },
+    { "id": "grp_subdiv", "label": "City Block Subdivision", "color": "#EF6C00", "x": 16, "y": 265, "w": 990, "h": 220 },
+    { "id": "grp_algos", "label": "Pluggable Subdivision Algorithms", "color": "#6A1B9A", "x": 16, "y": 490, "w": 660, "h": 410 },
+    { "id": "grp_tower_styles", "label": "Shared Skyscraper Style Pools", "color": "#EA580C", "x": 16, "y": 920, "w": 990, "h": 395 },
+    { "id": "grp_buildings", "label": "Parcel Buildings & Style Choosers", "color": "#1565C0", "x": 1030, "y": 90, "w": 665, "h": 920 }
   ]
 }

@@ -11,6 +11,7 @@
 pub mod params;
 pub mod polygon_ops;
 pub mod scene_ops;
+pub mod skyscraper_styles;
 pub mod tagging;
 pub mod values;
 
@@ -24,6 +25,7 @@ pub use polygon_ops::{
     SubdivideVoronoiAlgoGenerator,
 };
 pub use scene_ops::{SceneMergeGenerator, SceneTransformGenerator, TerrainFlattenGenerator};
+pub use skyscraper_styles::skyscraper_style_generators;
 pub use tagging::{
     IndexSwitchGenerator, RandomChooserGenerator, SelectByTagGenerator, TagExtractorGenerator,
     TagFilterGenerator, TaggerGenerator,
@@ -33,9 +35,9 @@ pub use values::{
     TagListValueGenerator,
 };
 
-/// Returns all Phase U1 utility, value, and subdivision algorithm generators ready to register on `PluginRegistry`.
+/// Returns all Phase U1 utility, value, subdivision algorithm, and skyscraper style generators ready to register on `PluginRegistry`.
 pub fn utility_generators() -> Vec<Arc<dyn Generator>> {
-    vec![
+    let mut gens: Vec<Arc<dyn Generator>> = vec![
         // Tagging
         Arc::new(TaggerGenerator),
         Arc::new(TagExtractorGenerator),
@@ -63,7 +65,9 @@ pub fn utility_generators() -> Vec<Arc<dyn Generator>> {
         Arc::new(SubdivideBspAlgoGenerator),
         Arc::new(SubdividePerimeterAlgoGenerator),
         Arc::new(SubdivideVoronoiAlgoGenerator),
-    ]
+    ];
+    gens.extend(skyscraper_style_generators());
+    gens
 }
 
 #[cfg(test)]
@@ -396,5 +400,42 @@ mod tests {
         let lots = out.node_outputs["sub"].get_polygons("lots");
         assert_eq!(lots.len(), 4, "Default inline 'grid' (2x2) should emit 4 lots");
         assert!(lots[0].tags.iter().any(|t| t == "grid"));
+    }
+
+    #[test]
+    fn skyscraper_style_nodes_emit_valid_custom_payloads_for_chooser() {
+        let style_gens = skyscraper_style_generators();
+        assert_eq!(style_gens.len(), 15, "Expected 6 profiles + 4 facades + 5 crowns");
+
+        let mut chooser_in = PortMap::new();
+        for g in &style_gens {
+            let m = g.manifest();
+            let out_port = &m.outputs[0].name;
+            let res = g
+                .generate(&PortMap::new(), &BTreeMap::new(), &test_ctx(&m.id, 1))
+                .unwrap();
+            let payload = res.get_single(out_port).unwrap();
+            let PortData::Custom { mime, bytes, tags } = payload else {
+                panic!("Expected Custom payload from {}", m.id);
+            };
+            assert!(mime.starts_with("da.skyscraper."));
+            assert!(!tags.is_empty());
+            let parsed: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+            assert!(parsed.get("style").and_then(|v| v.as_str()).is_some());
+            if out_port == "profile" {
+                chooser_in.push("options", payload.clone());
+            }
+        }
+
+        let mut seen = std::collections::BTreeSet::new();
+        for s in 1..=20u64 {
+            let picked = RandomChooserGenerator
+                .generate(&chooser_in, &BTreeMap::new(), &test_ctx("prof_pick", s))
+                .unwrap();
+            if let Some(PortData::Custom { tags, .. }) = picked.get_single("selected") {
+                seen.insert(tags.last().cloned().unwrap_or_default());
+            }
+        }
+        assert!(seen.len() >= 3, "Expected chooser to pick multiple profile styles, got {seen:?}");
     }
 }
